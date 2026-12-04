@@ -115,7 +115,7 @@ export default function Landing({ onIngresar }) {
         <div className="landing-desarrolladores">
           <strong>Desarrolladores</strong>
           <ul>
-            <li>Bartolleli, Francisco</li>
+            <li>Bartolelli, Francisco</li>
             <li>Jofre, Matias Javier</li>
             <li>Mansilla, Joaquin</li>
             <li>Pais, Angel</li>
