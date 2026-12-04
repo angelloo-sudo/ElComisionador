@@ -14,8 +14,11 @@ const router = Router()
 const soloComisionista = [autenticar, permitirRoles('comisionista')]
 
 // Epica 6 - Ingresos. El cobro (US35) lo registra el sistema solo al llegar el pasajero a destino
-// o al entregarse la encomienda; aca se consulta (US37), modifica (US38) y anula (US39).
+// o al entregarse la encomienda; el de una encomienda tambien se puede registrar a mano (US34).
+// Aca se consulta (US37), modifica (US38) y anula (US39).
 router.get('/ingresos', soloComisionista, ingresos.listar)
+router.get('/ingresos/encomiendas-pendientes', soloComisionista, ingresos.encomiendasPendientesDeCobro) // US34
+router.post('/ingresos/encomienda', soloComisionista, ingresos.registrarCobroEncomienda)                // US34
 router.get('/ingresos/:id', soloComisionista, ingresos.obtener)                              // US37
 router.put('/ingresos/:id', soloComisionista, ingresos.modificar)                            // US38
 router.patch('/ingresos/:id/anular', soloComisionista, ingresos.anular)                      // US39

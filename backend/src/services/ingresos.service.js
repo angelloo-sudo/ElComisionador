@@ -3,6 +3,13 @@
 // Devuelve el ingreso creado, o null si no se puede cobrar (monto "a convenir") o ya estaba cobrado.
 import { hoyEnCordoba } from './estado-viaje.js'
 
+// Texto del concepto del ingreso: "Pasaje · Córdoba → Villa María" o "Encomienda · ...".
+// s necesita tipo, origen_localidad, destino_localidad y el origen/destino del viaje.
+export function conceptoDeSolicitud(s) {
+  const servicio = s.tipo === 'pasajero' ? 'Pasaje' : 'Encomienda'
+  return `${servicio} · ${s.origen_localidad ?? s.origen} → ${s.destino_localidad ?? s.destino}`
+}
+
 export async function registrarIngresoDeSolicitud(db, solicitudId) {
   const { rows } = await db.query(
     `SELECT s.id, s.tipo, s.monto, s.forma_pago, s.origen_localidad, s.destino_localidad,
@@ -14,8 +21,7 @@ export async function registrarIngresoDeSolicitud(db, solicitudId) {
   const s = rows[0]
   if (!s || s.monto == null || Number(s.monto) <= 0) return null
 
-  const servicio = s.tipo === 'pasajero' ? 'Pasaje' : 'Encomienda'
-  const concepto = `${servicio} · ${s.origen_localidad ?? s.origen} → ${s.destino_localidad ?? s.destino}`
+  const concepto = conceptoDeSolicitud(s)
   const { rows: creado } = await db.query(
     `INSERT INTO ingresos (viaje_id, usuario_id, solicitud_id, tipo_servicio, concepto, monto, fecha, forma_pago)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)

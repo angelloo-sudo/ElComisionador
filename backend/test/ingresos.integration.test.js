@@ -183,6 +183,54 @@ describe('Ingresos', () => {
     assert.equal((await api.get('/api/finanzas/ingresos').set(auth(com))).body.resumen.total, '950.50')
   })
 
+  it('US34: registra a mano el cobro de una encomienda, una sola vez, y la entrega no lo duplica', async () => {
+    const com = await registrar('comisionista'); const otro = await registrar('comisionista'); const cli = await registrar('cliente')
+    const v = await viaje(com.usuario.id)
+    const id = await solicitud(v, cli.usuario.id, { tipo: 'encomienda', monto: 800 })
+    const url = '/api/finanzas/ingresos/encomienda'
+    const ok = { solicitud_id: id, monto: '750', fecha: hoyEnCordoba(), forma_pago: 'efectivo' }
+
+    const pendientes = await api.get('/api/finanzas/ingresos/encomiendas-pendientes').set(auth(com))
+    assert.equal(pendientes.status, 200, JSON.stringify(pendientes.body))
+    assert.deepEqual(pendientes.body.encomiendas.map((e) => e.id), [id])
+    assert.equal(pendientes.body.encomiendas[0].forma_pago, 'transferencia')
+    assert.equal((await api.get('/api/finanzas/ingresos/encomiendas-pendientes').set(auth(otro))).body.encomiendas.length, 0)
+
+    for (const malo of [{ monto: 0 }, { monto: -5 }, { monto: 'abc' }, { monto: '' }, { fecha: '2999-01-01' }, { fecha: '' }, { forma_pago: 'cripto' }, { solicitud_id: 'x' }]) {
+      assert.equal((await api.post(url).set(auth(com)).send({ ...ok, ...malo })).status, 400, JSON.stringify(malo))
+    }
+    assert.equal((await api.post(url).set(auth(otro)).send(ok)).status, 404)
+    assert.equal((await api.post(url).set(auth(cli)).send(ok)).status, 403)
+
+    const r = await api.post(url).set(auth(com)).send(ok)
+    assert.equal(r.status, 201, JSON.stringify(r.body))
+    assert.equal(r.body.ingreso.monto, '750.00')
+    assert.equal(r.body.ingreso.forma_pago, 'efectivo')
+    assert.equal(r.body.ingreso.tipo_servicio, 'encomienda')
+    assert.equal(r.body.ingreso.solicitud_id, id)
+    assert.equal(r.body.ingreso.viaje_id, v)
+    assert.equal((await api.post(url).set(auth(com)).send(ok)).status, 409)
+
+    // Ya no figura como pendiente y en el viaje se ve como pagada.
+    assert.equal((await api.get('/api/finanzas/ingresos/encomiendas-pendientes').set(auth(com))).body.encomiendas.length, 0)
+    assert.equal((await api.get(`/api/viajes/${v}/encomiendas`).set(auth(com))).body.encomiendas[0].estado_pago, 'pagado')
+    assert.equal((await api.get('/api/finanzas/ingresos').set(auth(com))).body.resumen.total, '750.00')
+
+    // Al entregarla no se genera un segundo cobro.
+    await api.patch(`/api/viajes/${v}/iniciar`).set(auth(com)).send({})
+    await api.patch(`/api/solicitudes/${id}/retirar`).set(auth(com)).send({})
+    const entrega = await api.patch(`/api/solicitudes/${id}/entregar`).set(auth(com)).send({})
+    assert.equal(entrega.status, 200, JSON.stringify(entrega.body))
+    assert.equal(entrega.body.ingreso, null)
+    const lista = await api.get('/api/finanzas/ingresos').set(auth(com))
+    assert.equal(lista.body.ingresos.length, 1)
+    assert.equal(lista.body.resumen.total, '750.00')
+
+    // Si se anula el cobro, la encomienda vuelve a quedar pendiente de pago.
+    await api.patch(`/api/finanzas/ingresos/${r.body.ingreso.id}/anular`).set(auth(com)).send({})
+    assert.deepEqual((await api.get('/api/finanzas/ingresos/encomiendas-pendientes').set(auth(com))).body.encomiendas.map((e) => e.id), [id])
+  })
+
   it('anula un ingreso: deja de sumar, no se modifica y es privado de cada comisionista', async () => {
     const com = await registrar('comisionista'); const otro = await registrar('comisionista'); const cli = await registrar('cliente')
     const v = await viaje(com.usuario.id)

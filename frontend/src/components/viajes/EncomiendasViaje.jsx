@@ -80,6 +80,7 @@ export default function EncomiendasViaje({ viajeId, onCambio }) {
                   Destinatario: {encomienda.receptor_nombre} {encomienda.receptor_apellido}
                   <br />Retiro: {ubicacion(encomienda.origen_localidad, encomienda.origen_calle, encomienda.origen_altura)}
                   <br />Entrega: {ubicacion(encomienda.destino_localidad, encomienda.destino_calle, encomienda.destino_altura)}
+                  <br />Pago: {encomienda.estado_pago === 'pagado' ? 'Pagado' : 'Pendiente'}
                 </div>
                 {(puedeRetirar || puedeEntregar) && (
                   <div className="acciones-fila" style={{ marginTop: 8 }}>

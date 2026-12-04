@@ -1,4 +1,5 @@
 // Epica 6: Administracion de Ingresos.
+//  - US34: registrar a mano el cobro de una encomienda (monto, fecha y metodo de pago).
 //  - US35: el cobro se registra solo (ver services/ingresos.service.js).
 //  - US36: consultar el historial con filtros y resumen de ingresos vigentes.
 //  - US37: consultar el detalle de un ingreso.   - US38: modificar un ingreso.
@@ -6,6 +7,7 @@
 import { query } from '../config/db.js'
 import { esFechaISOValida, parsearId, validarMonto } from '../validators/gasto.validador.js'
 import { hoyEnCordoba } from '../services/estado-viaje.js'
+import { conceptoDeSolicitud } from '../services/ingresos.service.js'
 
 const FORMAS_PAGO = ['efectivo', 'transferencia']
 
@@ -71,19 +73,81 @@ export async function obtener(req, res, next) {
   } catch (e) { next(e) }
 }
 
+// Valida monto (> 0, hasta 2 decimales), fecha (valida y no futura) y forma de pago. Usado por US34 y US38.
+function validarDatosCobro(body) {
+  const errores = []
+  const monto = validarMonto(body?.monto)
+  if (monto.error) errores.push(monto.error)
+  const fecha = body?.fecha
+  if (!esFechaISOValida(fecha)) errores.push('La fecha no es válida')
+  else if (fecha > hoyEnCordoba()) errores.push('La fecha del ingreso no puede ser posterior a hoy')
+  else if (fecha < '2000-01-01') errores.push('La fecha del ingreso es demasiado antigua')
+  if (!FORMAS_PAGO.includes(body?.forma_pago)) errores.push('Elegí la forma de pago: efectivo o transferencia')
+  return { errores, monto: monto.valor, fecha, forma_pago: body?.forma_pago }
+}
+
+// Encomiendas del comisionista que todavia no tienen un cobro vigente (estado de pago "pendiente").
+// Se toman las aceptadas de viajes propios que no fueron cancelados.
+const SQL_ENCOMIENDAS_SIN_COBRO = `
+  SELECT s.id, s.tipo, s.emisor_nombre, s.emisor_apellido, s.receptor_nombre, s.receptor_apellido,
+         s.origen_localidad, s.destino_localidad, s.monto::text AS monto, s.forma_pago,
+         s.retirada_en, s.entregada_en, s.contenido_descripcion,
+         v.id AS viaje_id, v.origen, v.destino, v.fecha::text AS viaje_fecha, v.estado AS viaje_estado
+  FROM solicitudes_viaje s JOIN viajes v ON v.id = s.viaje_id
+  WHERE v.usuario_id = $1 AND s.tipo = 'encomienda' AND s.estado = 'aceptada' AND v.estado <> 'cancelado'
+    AND NOT EXISTS (SELECT 1 FROM ingresos i WHERE i.solicitud_id = s.id AND i.estado = 'activo')`
+
+// GET /api/finanzas/ingresos/encomiendas-pendientes  (US34: encomiendas que se pueden cobrar)
+export async function encomiendasPendientesDeCobro(req, res, next) {
+  try {
+    const { rows } = await query(`${SQL_ENCOMIENDAS_SIN_COBRO} ORDER BY v.fecha DESC, s.id DESC`, [req.usuario.id])
+    res.json({ encomiendas: rows })
+  } catch (e) { next(e) }
+}
+
+// POST /api/finanzas/ingresos/encomienda  { solicitud_id, monto, fecha, forma_pago }  (US34)
+// Registra el cobro de una encomienda: queda asociado al comisionista, a la encomienda y a su viaje,
+// y la encomienda pasa a estado de pago "Pagado" (tiene un cobro vigente). Si se anula el cobro,
+// vuelve a quedar pendiente. Al entregarla ya no se genera un segundo cobro (indice unico por solicitud).
+export async function registrarCobroEncomienda(req, res, next) {
+  try {
+    const solicitudId = parsearId(req.body?.solicitud_id)
+    const { errores, monto, fecha, forma_pago: forma } = validarDatosCobro(req.body)
+    if (!solicitudId) errores.unshift('Elegí la encomienda que querés cobrar')
+    if (errores.length > 0) return res.status(400).json({ errores, mensaje: errores[0] })
+
+    const { rows } = await query(
+      `SELECT s.id, s.tipo, s.estado, s.origen_localidad, s.destino_localidad, v.id AS viaje_id, v.origen, v.destino, v.estado AS viaje_estado,
+              EXISTS (SELECT 1 FROM ingresos i WHERE i.solicitud_id = s.id AND i.estado = 'activo') AS pagada
+       FROM solicitudes_viaje s JOIN viajes v ON v.id = s.viaje_id
+       WHERE s.id = $1 AND v.usuario_id = $2`,
+      [solicitudId, req.usuario.id],
+    )
+    const s = rows[0]
+    if (!s || s.tipo !== 'encomienda') return res.status(404).json({ mensaje: 'No se encontró la encomienda' })
+    if (s.estado !== 'aceptada') return res.status(409).json({ mensaje: 'Solo se puede cobrar una encomienda aceptada' })
+    if (s.viaje_estado === 'cancelado') return res.status(409).json({ mensaje: 'El viaje de esta encomienda fue cancelado' })
+    if (s.pagada) return res.status(409).json({ mensaje: 'Esta encomienda ya está pagada: no se puede registrar el cobro dos veces' })
+
+    const { rows: creado } = await query(
+      `INSERT INTO ingresos (viaje_id, usuario_id, solicitud_id, tipo_servicio, concepto, monto, fecha, forma_pago)
+       VALUES ($1, $2, $3, 'encomienda', $4, $5, $6, $7)
+       ON CONFLICT (solicitud_id) WHERE estado = 'activo' AND solicitud_id IS NOT NULL DO NOTHING
+       RETURNING id`,
+      [s.viaje_id, req.usuario.id, s.id, conceptoDeSolicitud(s), monto, fecha, forma],
+    )
+    // Otro pedido simultaneo pudo registrar el cobro entre la consulta y el insert.
+    if (!creado[0]) return res.status(409).json({ mensaje: 'Esta encomienda ya está pagada: no se puede registrar el cobro dos veces' })
+    res.status(201).json({ ingreso: await buscar(creado[0].id, req.usuario.id), mensaje: 'Cobro registrado correctamente' })
+  } catch (e) { next(e) }
+}
+
 // PUT /api/finanzas/ingresos/:id  { monto, fecha, forma_pago }  (US38)
 export async function modificar(req, res, next) {
   try {
     const id = parsearId(req.params.id)
     if (!id) return res.status(400).json({ mensaje: 'El ingreso indicado no es válido' })
-    const errores = []
-    const monto = validarMonto(req.body?.monto)
-    if (monto.error) errores.push(monto.error)
-    const fecha = req.body?.fecha
-    if (!esFechaISOValida(fecha)) errores.push('La fecha no es válida')
-    else if (fecha > hoyEnCordoba()) errores.push('La fecha del ingreso no puede ser posterior a hoy')
-    else if (fecha < '2000-01-01') errores.push('La fecha del ingreso es demasiado antigua')
-    if (!FORMAS_PAGO.includes(req.body?.forma_pago)) errores.push('Elegí la forma de pago: efectivo o transferencia')
+    const { errores, monto, fecha } = validarDatosCobro(req.body)
     if (errores.length > 0) return res.status(400).json({ errores, mensaje: errores[0] })
 
     const actual = await buscar(id, req.usuario.id)
@@ -92,7 +156,7 @@ export async function modificar(req, res, next) {
 
     await query(
       `UPDATE ingresos SET monto = $2, fecha = $3, forma_pago = $4, actualizado_en = NOW() WHERE id = $1`,
-      [id, monto.valor, fecha, req.body.forma_pago],
+      [id, monto, fecha, req.body.forma_pago],
     )
     res.json(await buscar(id, req.usuario.id))
   } catch (e) { next(e) }

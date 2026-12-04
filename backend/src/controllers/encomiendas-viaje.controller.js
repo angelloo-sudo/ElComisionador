@@ -16,7 +16,9 @@ export async function listarEncomiendas(req, res, next) {
       `SELECT s.id, s.emisor_nombre, s.emisor_apellido, s.receptor_nombre, s.receptor_apellido,
               s.origen_localidad, s.destino_localidad, s.origen_calle, s.origen_altura,
               s.destino_calle, s.destino_altura, s.retirada_en, s.entregada_en,
-              s.monto::text AS monto, s.forma_pago
+              s.monto::text AS monto, s.forma_pago,
+              CASE WHEN EXISTS (SELECT 1 FROM ingresos i WHERE i.solicitud_id = s.id AND i.estado = 'activo')
+                   THEN 'pagado' ELSE 'pendiente' END AS estado_pago
        FROM solicitudes_viaje s
        WHERE s.viaje_id = $1 AND s.tipo = 'encomienda' AND s.estado = 'aceptada'
        ORDER BY s.id`,

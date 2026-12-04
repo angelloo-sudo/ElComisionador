@@ -126,6 +126,8 @@ export async function obtenerViaje(req, res, next) {
                 s.contenido_descripcion AS descripcion, s.creado_en AS fecha_solicitud,
                 s.estado, s.forma_pago, s.retirada_en AS retirado_en, s.entregada_en,
                 s.viaje_id, s.origen_localidad, s.destino_localidad,
+                CASE WHEN EXISTS (SELECT 1 FROM ingresos i WHERE i.solicitud_id = s.id AND i.estado = 'activo')
+                     THEN 'pagado' ELSE 'pendiente' END AS estado_pago,
                 COALESCE((SELECT json_agg(json_build_object('id', h.id, 'estado', h.estado, 'fecha_hora', h.fecha_hora)
                   ORDER BY h.fecha_hora, h.id) FROM historial_solicitudes_encomienda h WHERE h.solicitud_id = s.id), '[]'::json) AS historial
          FROM solicitudes_viaje s JOIN viajes v ON v.id = s.viaje_id AND v.usuario_id = $2
