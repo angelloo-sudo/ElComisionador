@@ -148,12 +148,13 @@ export async function listarUsuarios(req, res, next) {
       return res.status(400).json({ mensaje: `La paginación debe ser válida y permitir hasta ${LIMITE_MAXIMO} resultados` })
     }
 
-    const filtros = [rol, activo, busqueda || null]
+    const dniBusqueda = busqueda.replace(/\D/g, '') || null
+    const filtros = [rol, activo, busqueda || null, dniBusqueda]
     const where = `WHERE ($1::text IS NULL OR u.rol = $1)
                      AND ($2::boolean IS NULL OR u.activo = $2)
                      AND ($3::text IS NULL OR CONCAT_WS(' ', u.nombre, u.apellido, u.email, u.dni) ILIKE '%' || $3 || '%'
-                       OR regexp_replace(COALESCE(u.dni, ''), '\\D', '', 'g')
-                          ILIKE '%' || regexp_replace($3, '\\D', '', 'g') || '%')`
+                       OR ($4::text IS NOT NULL AND regexp_replace(COALESCE(u.dni, ''), '\\D', '', 'g')
+                          ILIKE '%' || $4 || '%'))`
     const [conteo, usuarios] = await Promise.all([
       query(`SELECT COUNT(*)::int AS total FROM usuarios u ${where}`, filtros),
       query(
@@ -175,7 +176,7 @@ export async function listarUsuarios(req, res, next) {
          ) v ON true
          ${where}
          ORDER BY u.creado_en DESC, u.id DESC
-         LIMIT $4 OFFSET $5`,
+         LIMIT $5 OFFSET $6`,
         [...filtros, porPagina, (pagina - 1) * porPagina],
       ),
     ])

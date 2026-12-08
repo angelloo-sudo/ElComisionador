@@ -6,7 +6,6 @@ import '../styles/verificacion.css'
 
 const FILTROS = [
   ['PENDIENTE_REVISION', 'Pendientes'],
-  ['EN_PROCESO', 'Pendiente de completar'],
   ['APROBADA_MANUALMENTE', 'Aceptadas'],
   ['RECHAZADA', 'Rechazadas'],
 ]

@@ -81,6 +81,33 @@ describe('acceso de administración', () => {
     assert.ok(consultas.some((sql) => sql.includes('ORDER BY v.iniciada_en DESC, v.id DESC')))
   })
 
+  it('busca usuarios por texto parcial y normaliza DNI sin ampliar búsquedas no numéricas', async (t) => {
+    const consultas = []
+    t.mock.method(pool, 'query', async (sql, params) => {
+      consultas.push({ sql, params })
+      if (sql.includes('COUNT(*)::int AS total')) return { rows: [{ total: 0 }] }
+      return { rows: [] }
+    })
+
+    const app = express()
+    app.use('/api/admin', adminRoutes)
+    const api = request(app)
+    const auth = { Authorization: `Bearer ${token('administrador')}` }
+
+    assert.equal((await api.get('/api/admin/usuarios?busqueda=ana').set(auth)).status, 200)
+    assert.equal((await api.get('/api/admin/usuarios?busqueda=12-34').set(auth)).status, 200)
+
+    const conteos = consultas.filter(({ sql }) => sql.includes('COUNT(*)::int AS total'))
+    assert.deepEqual(conteos.map(({ params }) => params), [
+      [null, null, 'ana', null],
+      [null, null, '12-34', '1234'],
+    ])
+    assert.match(conteos[0].sql, /\$4::text IS NOT NULL AND regexp_replace/)
+    const listado = consultas.find(({ sql, params }) => sql.includes('SELECT u.id, u.nombre, u.apellido') && params[2] === '12-34')
+    assert.deepEqual(listado.params, [null, null, '12-34', '1234', 20, 0])
+    assert.match(listado.sql, /LIMIT \$5 OFFSET \$6/)
+  })
+
   it('solo permite decisiones de identidad al administrador y exige evidencia y motivo', async (t) => {
     let updateSql = ''
     t.mock.method(pool, 'query', async (sql, params) => {
