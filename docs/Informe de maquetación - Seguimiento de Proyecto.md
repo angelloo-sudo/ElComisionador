@@ -1,61 +1,69 @@
 # Informe de maquetación — Seguimiento de Proyecto (rediseño ComiTrack)
 
-Documento revisado: `Seguimiento de Proyecto - ComiTrack (diseño).docx` (43 páginas: portada + 42 numeradas).
-Fuente: `SeguimientoCambiosSegProyecto3.pdf` (versión con las correcciones del equipo, 77 páginas).
+Documento revisado: `Seguimiento de Proyecto - ComiTrack (diseño).docx` y `SeguimientoProyectoComitrackVF.pdf` (52 páginas: portada + 51 numeradas).
+Fuente: `Seguimiento de Proyecto - Version 3.3.pdf` (versión del equipo con el Sprint 4, 95 páginas).
 
 ## 1. Cambios del equipo incorporados
 
-Sobre el diseño anterior solo cambió el contenido que el equipo modificó. El diseño se mantuvo igual.
+Se mantuvo el mismo diseño. Respecto de la versión anterior, el equipo agregó:
 
-- **Portada:** «Bartolelli, Francisco».
-- **Índice:** «Planificación del Sprint 2» y «Planificación del Sprint 3», con tilde.
-- **3.3:** «9 Épicas principales».
-- **Story map:**
-  - Sprint 2: el enfoque termina en «…del cliente.», sin la mención a la agenda.
-  - Sprint 3: se quitó el módulo «Gestión de agenda y organización».
-- **«Épica» con tilde:** en los listados de 4.1.3, 5.1.3, 5.1.4 y en «Épica 5: Gestión de Encomiendas».
-- **US08:** figura como [ALTA] en el Sprint Backlog del Sprint 2.
-- **6.1.7:** se quitó la viñeta «Asociar los ingresos al viaje correspondiente (US[XX])».
-- **Títulos:** «6.2.» y «6.3.» llevan punto final.
-- **Historial de cambios, versión 1.2:** se quitó la nota interna «falta corrección de US y Product Backlog…».
+- **Capítulo 7. Sprint 4:** planificación, objetivo, fecha y Scrum Master, backlog, Sprint Backlog y Backlog Operativo (US49 a US56), tareas transversales, resultado esperado, resultado final y retrospectiva.
+- **Índice:** las entradas del Sprint 4; el historial pasa a ser el capítulo 8.
+- **Historial de cambios:** la versión 3.3 (04/12/2026).
 
-## 2. Conservación del contenido
+## 2. Correcciones aplicadas
 
-Se comparó palabra por palabra, de forma automática, el PDF fuente con el exportado desde el nuevo .docx. Los encabezados y pies de página no se tuvieron en cuenta.
+Los números de página son los impresos al pie.
+
+| # | Ubicación | Antes | Después | Tipo |
+|---|---|---|---|---|
+| 1 | 3.2.3, integrantes del equipo (p. 7) | Bartolleli Francisco | Bartolelli Francisco | Ortografía (apellido) |
+| 2 | Story map, US12 (p. 12) | Registrar baja logica de cliente | Registrar baja lógica de cliente | Ortografía (tilde) |
+| 3 | Story map, Sprint 3 (p. 13) | -Gestión de Encomiendas.. | -Gestión de Encomiendas. | Puntuación (doble punto) |
+| 4 | Historial, versión 3.3 (p. 51) | Bartolelli Francisco | Bartolelli, Francisco | Puntuación (igual que el resto del historial) |
+| 5 | Historial de cambios (p. 51) | La fila 3.3 quedaba sola en una página aparte | El historial entra completo en una página; el documento pasa de 53 a 52 páginas | Diseño (celdas del historial más compactas) |
+
+## 3. Conservación del contenido
+
+Se comparó palabra por palabra, de forma automática, el PDF fuente con el exportado desde el nuevo .docx.
 
 | Sección | Fuente | Nuevo | Diferencias |
 |---|---|---|---|
 | Portada | 56 palabras | 56 palabras | Ninguna |
-| Índice (títulos y numeración) | 204 palabras | 204 palabras | Ninguna |
-| Texto fuera de tablas | 10.891 palabras | 10.891 palabras | Ninguna. Mismas palabras y mismo orden |
-| Tablas | — | — | Ninguna, salvo los encabezados repetidos (ver abajo) |
+| Índice (títulos y numeración) | 252 palabras | 252 palabras | Ninguna |
+| Texto fuera de tablas | 13.375 palabras | 13.375 palabras | Solo la corrección 1 del cuadro anterior. Mismo orden |
+| Tablas | — | — | Solo las correcciones 2, 3 y 4, y los encabezados repetidos (ver abajo) |
 
-Las únicas diferencias en las tablas son las filas de encabezado que se repiten cuando una tabla continúa en la página siguiente:
+Las otras diferencias en las tablas son las filas de encabezado que se repiten cuando una tabla continúa en la página siguiente:
 
 - **Story map:** ocupa tres páginas, así que su encabezado aparece dos veces más.
-- **Historial de cambios:** en la fuente repetía su encabezado dos veces. Ahora entra en una página, así que no se repite.
+- **Historial de cambios:** en la fuente repetía su encabezado en cada página. Ahora entra en una sola página y lo muestra una vez.
 
-Los números de página del índice son campos de Word que apuntan a cada título. Si editan el documento, se actualizan con clic derecho sobre el índice → *Actualizar campos*.
+Una adaptación técnica: en la fuente, la fila de la versión 3.3 del historial está centrada verticalmente y el PDF la parte en columnas de más. Se leyó con las cuatro columnas reales (Versión, Fecha, Autores, Descripción).
 
-## 3. Revisión de maquetación
+Los números de página del índice son campos de Word. Si editan el documento, se actualizan con clic derecho sobre el índice → *Actualizar campos*.
 
-- **Cangurito:** está en las 43 páginas, siempre en la misma posición del pie, sin superponerse con nada.
-- **Numeración:** es correlativa del 1 al 42; la portada no se numera.
-- **Títulos:** tienen cuatro niveles de jerarquía y aparecen en el panel de navegación de Word.
+## 4. Revisión de maquetación
 
-## 4. Páginas con espacio en blanco notable
+- **Cangurito:** está en las 52 páginas, siempre en la misma posición del pie, sin superponerse con nada.
+- **Numeración:** es correlativa del 1 al 51; la portada no se numera.
+- **Índice:** ocupa dos páginas (en la fuente, tres).
+- **Historial:** completo en la página 51.
+
+## 5. Páginas con espacio en blanco notable
 
 Todas se deben a que cada capítulo empieza en una página nueva, igual que en el original.
 
-| Página (n.° impreso) | Uso aproximado | Motivo |
-|---|---|---|
-| 2 | 32 % | El capítulo «1. Propósito del documento» tiene solo dos párrafos. |
-| 3 | 37 % | El capítulo «2. Gestión por Sprint» tiene solo tres párrafos. |
-| 32 | 24 % | Final de «5.3. Resultado de la Retrospectiva», antes del capítulo 6. |
-| 41 | 47 % | Final de «6.3. Resultado de la Retrospectiva», antes del capítulo 7. |
+| Página (n.° impreso) | Motivo |
+|---|---|
+| 3 | El capítulo «1. Propósito del documento» tiene dos párrafos. |
+| 4 | El capítulo «2. Gestión por Sprint» tiene tres párrafos. |
+| 42 | Final de «6.3. Resultado de la Retrospectiva», antes del capítulo 7. |
+| 50 | Final de «7.3. Resultado de la Retrospectiva», antes del capítulo 8. |
 
-## 5. Detalles de contenido que siguen pendientes (no corregidos)
+## 6. Detalles de contenido que no se tocaron
 
-1. **Apellido de Francisco:** en el apartado 3.2.3 sigue apareciendo «Bartolleli Francisco»; en la portada ya dice «Bartolelli».
-2. **Agenda en el Sprint 2:** el apartado 5.1 (planificación del Sprint 2) sigue diciendo «una primera vista de la agenda del comisionista». En el story map esa mención se quitó, y el apartado 4.1 también menciona la «agenda».
-3. **Doble punto:** en el story map, Sprint 3, quedó «-Gestión de Encomiendas..».
+No son errores de ortografía ni de diseño, sino decisiones del equipo:
+
+1. **Agenda:** el apartado 5.1.3 sigue diciendo «una primera vista de la agenda del comisionista», y el 4.1.3 menciona la «agenda», aunque esa funcionalidad ya no está en el story map.
+2. **Fecha del Sprint 4:** el Sprint 4 termina el 01/12/2026, pero la versión 3.3 del historial es del 04/12/2026. Es coherente si se trata de ajustes posteriores; conviene confirmarlo.

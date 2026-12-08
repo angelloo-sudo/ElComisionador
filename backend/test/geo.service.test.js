@@ -98,6 +98,74 @@ test('ruta: si OSRM falla devuelve una linea recta aproximada', async () => {
   assert.ok(r.distancia_km > 20 && r.distancia_km < 50)
 })
 
+const lugarOsm = (name, lat, lon, depto, addresstype = 'town') => ({ name, lat: String(lat), lon: String(lon), addresstype, address: { state: 'Córdoba', state_district: `Departamento ${depto}` } })
+
+test('ruta: si Georef esta caido (521) ubica las localidades con OpenStreetMap', async () => {
+  const llamadas = simular([
+    ['/georef/', {}, 521],
+    ['city=Villa+Carlos+Paz', [lugarOsm('Villa Carlos Paz', -31.418, -64.494, 'Punilla')]],
+    ['city=Alta+Gracia', [lugarOsm('Alta Gracia', -31.659, -64.43, 'Santa María', 'city')]],
+    ['/route/v1/driving/', { code: 'Ok', routes: [{ distance: 40000, duration: 2700, geometry: { coordinates: [[-64.494, -31.418], [-64.43, -31.659]] } }] }],
+  ])
+  const r = await calcularRuta('Villa Carlos Paz', 'Alta Gracia')
+  assert.equal(r.aproximada, false)
+  assert.equal(r.origen.lat, -31.418)
+  assert.equal(r.destino.lon, -64.43)
+  // Origen y destino se buscan en paralelo: cada uno prueba Georef una vez.
+  assert.equal(llamadas.filter((u) => u.includes('/georef/')).length, 2)
+  // Despues del fallo, otra localidad va directo a OpenStreetMap sin insistir con Georef.
+  const llamadas2 = simular([['city=Cosqu', [lugarOsm('Cosquín', -31.24, -64.46, 'Punilla')]], ['/route/v1/driving/', {}, 500]])
+  await calcularRuta('Villa Carlos Paz', 'Cosquín')
+  assert.equal(llamadas2.filter((u) => u.includes('/georef/')).length, 0, 'despues del fallo no se insiste con Georef')
+})
+
+test('plan B de localidad: con departamento elige la del departamento correcto y descarta calles', async () => {
+  simular([
+    ['/georef/', {}, 521],
+    ['city=La+Puerta', [
+      { name: '', lat: '-30.0', lon: '-63.0', addresstype: 'road', address: { state: 'Córdoba' } },
+      lugarOsm('La Puerta', -30.893, -63.255, 'Río Primero', 'village'),
+      lugarOsm('La Puerta', -31.144, -64.041, 'Colón', 'village'),
+    ]],
+    ['/route/v1/driving/', { code: 'Ok', routes: [{ distance: 1000, duration: 60, geometry: { coordinates: [[-64.041, -31.144], [-63.255, -30.893]] } }] }],
+  ])
+  const r = await calcularRuta('La Puerta (Colón)', 'La Puerta (Río Primero)')
+  assert.equal(r.origen.lat, -31.144)
+  assert.equal(r.destino.lat, -30.893)
+})
+
+test('direccion: si Georef da 503 se valida con OpenStreetMap en vez de quedar no_verificable', async () => {
+  simular([
+    ['/georef/', {}, 503],
+    ['nominatim', [{ lat: '-31.41', lon: '-64.19', display_name: 'Avenida Colón 1250, Córdoba', address: { city: 'Córdoba', state: 'Córdoba', postcode: 'X5000' } }]],
+  ])
+  const r = await validarDireccion({ calle: 'Av Colon', altura: '1250', localidad: 'Córdoba' })
+  assert.equal(r.estado, 'ok')
+  assert.equal(r.fuente, 'osm')
+  assert.equal(r.lat, -31.41)
+})
+
+test('Georef caido: pasada la pausa se lo vuelve a probar y si ya anda se usa de nuevo', async () => {
+  const ahoraReal = Date.now
+  let ahora = ahoraReal()
+  Date.now = () => ahora
+  try {
+    simular([['/georef/', {}, 503], ['city=Alta+Gracia', [lugarOsm('Alta Gracia', -31.659, -64.43, 'Santa María', 'city')]], ['/route/v1/driving/', {}, 500]])
+    await calcularRuta('Alta Gracia', 'Alta Gracia')
+    ahora += 3 * 60 * 1000 // pasan 3 minutos: Georef ya se recupero
+    const llamadas = simular([
+      ['nombre=Cosqu', { localidades: [{ nombre: 'Cosquín', centroide: { lat: -31.24, lon: -64.46 } }] }],
+      ['/route/v1/driving/', {}, 500],
+    ])
+    const r = await calcularRuta('Cosquín', 'Alta Gracia')
+    assert.equal(r.origen.lat, -31.24)
+    assert.ok(llamadas.some((u) => u.includes('/georef/')), 'se volvio a consultar Georef')
+    assert.ok(!llamadas.some((u) => u.includes('nominatim')), 'con Georef andando no hace falta Nominatim')
+  } finally {
+    Date.now = ahoraReal
+  }
+})
+
 test('localidad con departamento "Córdoba (Capital)": Georef recibe nombre y departamento por separado', async () => {
   const llamadas = simular([
     ['nombre=C%C3%B3rdoba&max=20&departamento=Capital', { localidades: [{ nombre: 'Córdoba', centroide: { lat: -31.4, lon: -64.18 } }] }],

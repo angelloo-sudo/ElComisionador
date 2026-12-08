@@ -23,7 +23,7 @@ function aCache(clave, valor, ttl = UN_DIA) {
   cache.set(clave, { valor, vence: Date.now() + ttl })
   return valor
 }
-export function limpiarCache() { cache.clear() }
+export function limpiarCache() { cache.clear(); georefCaidoHasta = 0 }
 
 async function pedirJson(url, { timeout = 8000 } = {}) {
   const controlador = new AbortController()
@@ -56,12 +56,18 @@ async function buscarLocalidades(nombre, departamento) {
   return (datos.localidades ?? []).filter((l) => l.centroide && Number.isFinite(l.centroide.lat) && Number.isFinite(l.centroide.lon))
 }
 
-// Centro de una localidad de Cordoba: { nombre, lat, lon }. Lanza Error si no se puede obtener.
-export async function centroLocalidad(nombre) {
-  const clave = `loc:${sinTildes(nombre)}`
-  const guardado = deCache(clave)
-  if (guardado) return guardado
-  const { completo, base, depto } = partirLocalidad(nombre)
+// Georef se consulta siempre primero. Si falla por cualquier motivo (503, 521, timeout, sin red...) se marca
+// como caido por GEOREF_PAUSA_MS y mientras tanto todo va directo a Nominatim (OpenStreetMap). Pasado ese
+// tiempo se vuelve a probar Georef solo: si ya anda, se retoma; si sigue caido, se marca de nuevo.
+const GEOREF_PAUSA_MS = 2 * 60 * 1000
+let georefCaidoHasta = 0
+const georefDisponible = () => Date.now() >= georefCaidoHasta
+function marcarGeorefCaido(error) {
+  if (georefDisponible()) console.warn(`[geo] Georef no responde (${error?.message ?? error}). Se usa OpenStreetMap (Nominatim) por ${GEOREF_PAUSA_MS / 60000} min.`)
+  georefCaidoHasta = Date.now() + GEOREF_PAUSA_MS
+}
+
+async function centroEnGeoref(completo, base, depto) {
   const objetivo = sinTildes(base)
   let elegida = null
   if (depto) {
@@ -76,8 +82,56 @@ export async function centroLocalidad(nombre) {
     const lista = await buscarLocalidades(completo)
     elegida = lista[0] ?? null
   }
-  if (!elegida) throw new Error(`No se encontró la localidad "${nombre}"`)
-  return aCache(clave, { nombre, lat: elegida.centroide.lat, lon: elegida.centroide.lon })
+  return elegida ? { lat: elegida.centroide.lat, lon: elegida.centroide.lon } : null
+}
+
+// Plan B: centro de la localidad segun OpenStreetMap (Nominatim). Solo acepta lugares poblados de Cordoba
+// cuyo nombre coincida; si la localidad trae departamento, tiene que caer en ese departamento.
+const TIPOS_LUGAR = new Set(['city', 'town', 'village', 'hamlet', 'municipality', 'suburb', 'city_district', 'neighbourhood', 'quarter', 'locality', 'isolated_dwelling'])
+async function centroEnNominatim(base, depto) {
+  const objetivo = sinTildes(base)
+  const comun = { format: 'jsonv2', addressdetails: '1', limit: '10', countrycodes: 'ar', 'accept-language': 'es' }
+  const intentos = [
+    { ...comun, city: base, state: PROVINCIA, country: 'Argentina', ...(depto ? { county: depto } : {}) },
+    ...(depto ? [{ ...comun, city: base, state: PROVINCIA, country: 'Argentina' }] : []),
+    { ...comun, q: `${base}, ${PROVINCIA}, Argentina` },
+  ]
+  for (const params of intentos) {
+    let lista
+    try {
+      lista = await espaciar(() => pedirJson(`${NOMINATIM}/search?${new URLSearchParams(params)}`, { timeout: 6000 }))
+    } catch { continue }
+    const candidatos = (Array.isArray(lista) ? lista : []).filter((i) => {
+      const a = i.address ?? {}
+      const n = sinTildes(i.name)
+      return TIPOS_LUGAR.has(i.addresstype) && sinTildes(a.state).includes('cordoba') && n && (n === objetivo || n.includes(objetivo))
+        && Number.isFinite(Number(i.lat)) && Number.isFinite(Number(i.lon))
+    })
+    const enDepto = depto ? candidatos.filter((i) => sinTildes(i.address?.state_district ?? i.address?.county).includes(sinTildes(depto))) : candidatos
+    const elegida = enDepto.find((i) => sinTildes(i.name) === objetivo) ?? enDepto[0]
+    if (elegida) return { lat: Number(elegida.lat), lon: Number(elegida.lon) }
+  }
+  return null
+}
+
+// Centro de una localidad de Cordoba: { nombre, lat, lon }. Primero Georef (datos oficiales); si no responde
+// o no la encuentra, OpenStreetMap (Nominatim). Lanza Error si ninguno la ubica.
+export async function centroLocalidad(nombre) {
+  const clave = `loc:${sinTildes(nombre)}`
+  const guardado = deCache(clave)
+  if (guardado) return guardado
+  const { completo, base, depto } = partirLocalidad(nombre)
+  let punto = null
+  if (georefDisponible()) {
+    try {
+      punto = await centroEnGeoref(completo, base, depto)
+    } catch (e) {
+      marcarGeorefCaido(e)
+    }
+  }
+  if (!punto) punto = await centroEnNominatim(base, depto)
+  if (!punto) throw new Error(`No se encontró la localidad "${nombre}"`)
+  return aCache(clave, { nombre, ...punto })
 }
 
 const rad = (g) => (g * Math.PI) / 180
@@ -231,44 +285,52 @@ export async function validarDireccion({ calle, altura, localidad, codigoPostal 
   const clave = `dir:${sinTildes(direccion)}|${sinTildes(localidad)}|${conCodigoPostal}|${limpiarCodigoPostal(codigoPostal) ?? ''}`
   const guardado = deCache(clave)
   if (guardado) return guardado
-  try {
-    const { base, depto } = partirLocalidad(localidad)
-    const filtros = []
-    if (depto) filtros.push({ localidad: base, departamento: depto }, { localidad_censal: base, departamento: depto })
-    filtros.push({ localidad: base }, { localidad_censal: base })
-    let hallada = null
-    for (const filtro of filtros) {
-      const r = await buscarDirecciones(direccion, filtro)
-      if (r[0]) { hallada = r[0]; break }
+  // 1) Georef (si no esta marcado como caido). Si falla por cualquier motivo, resultado queda en null.
+  let resultado = null
+  if (georefDisponible()) {
+    try {
+      resultado = await validarEnGeoref(direccion, localidad, conCodigoPostal)
+    } catch (e) {
+      marcarGeorefCaido(e)
     }
-    let resultado
-    if (hallada) {
-      const ubicada = Number.isFinite(hallada.ubicacion?.lat) && Number.isFinite(hallada.ubicacion?.lon)
-      resultado = {
-        estado: ubicada ? 'ok' : 'altura_no_confirmada',
-        direccion_normalizada: hallada.nomenclatura ?? null,
-        lat: ubicada ? hallada.ubicacion.lat : null,
-        lon: ubicada ? hallada.ubicacion.lon : null,
-        codigo_postal_sugerido: ubicada && conCodigoPostal ? await codigoPostalDe(hallada.ubicacion.lat, hallada.ubicacion.lon) : null,
-      }
-    } else {
-      const enProvincia = (await buscarDirecciones(direccion, {}))[0]
-      resultado = enProvincia
-        ? { estado: 'otra_localidad', direccion_normalizada: enProvincia.nomenclatura ?? null, lat: null, lon: null, codigo_postal_sugerido: null }
-        : { estado: 'no_encontrada', direccion_normalizada: null, lat: null, lon: null, codigo_postal_sugerido: null }
-    }
-    if (resultado.estado !== 'ok') {
-      // Georef no la ubica en esa localidad: se prueba en OpenStreetMap.
-      const osm = await buscarEnNominatim({ calle, altura, localidad, codigoPostal })
-      if (osm) {
-        resultado = {
-          estado: 'ok', fuente: 'osm', direccion_normalizada: osm.nomenclatura, lat: osm.lat, lon: osm.lon,
-          codigo_postal_sugerido: conCodigoPostal ? osm.codigo_postal : null,
-        }
-      }
-    }
-    return aCache(clave, resultado, 6 * 60 * 60 * 1000)
-  } catch {
-    return { estado: 'no_verificable', direccion_normalizada: null, lat: null, lon: null, codigo_postal_sugerido: null }
   }
+  // 2) Si Georef esta caido o no la ubica en esa localidad: OpenStreetMap (Nominatim).
+  if (resultado?.estado !== 'ok') {
+    const osm = await buscarEnNominatim({ calle, altura, localidad, codigoPostal }).catch(() => null)
+    if (osm) {
+      resultado = {
+        estado: 'ok', fuente: 'osm', direccion_normalizada: osm.nomenclatura, lat: osm.lat, lon: osm.lon,
+        codigo_postal_sugerido: conCodigoPostal ? osm.codigo_postal : null,
+      }
+    }
+  }
+  // 3) Ninguno pudo verificarla (Georef caido y OSM sin resultado): no se bloquea al usuario ni se cachea.
+  if (!resultado) return { estado: 'no_verificable', direccion_normalizada: null, lat: null, lon: null, codigo_postal_sugerido: null }
+  return aCache(clave, resultado, 6 * 60 * 60 * 1000)
+}
+
+async function validarEnGeoref(direccion, localidad, conCodigoPostal) {
+  const { base, depto } = partirLocalidad(localidad)
+  const filtros = []
+  if (depto) filtros.push({ localidad: base, departamento: depto }, { localidad_censal: base, departamento: depto })
+  filtros.push({ localidad: base }, { localidad_censal: base })
+  let hallada = null
+  for (const filtro of filtros) {
+    const r = await buscarDirecciones(direccion, filtro)
+    if (r[0]) { hallada = r[0]; break }
+  }
+  if (hallada) {
+    const ubicada = Number.isFinite(hallada.ubicacion?.lat) && Number.isFinite(hallada.ubicacion?.lon)
+    return {
+      estado: ubicada ? 'ok' : 'altura_no_confirmada',
+      direccion_normalizada: hallada.nomenclatura ?? null,
+      lat: ubicada ? hallada.ubicacion.lat : null,
+      lon: ubicada ? hallada.ubicacion.lon : null,
+      codigo_postal_sugerido: ubicada && conCodigoPostal ? await codigoPostalDe(hallada.ubicacion.lat, hallada.ubicacion.lon) : null,
+    }
+  }
+  const enProvincia = (await buscarDirecciones(direccion, {}))[0]
+  return enProvincia
+    ? { estado: 'otra_localidad', direccion_normalizada: enProvincia.nomenclatura ?? null, lat: null, lon: null, codigo_postal_sugerido: null }
+    : { estado: 'no_encontrada', direccion_normalizada: null, lat: null, lon: null, codigo_postal_sugerido: null }
 }
