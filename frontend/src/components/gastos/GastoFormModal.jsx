@@ -1,6 +1,7 @@
 // US40 - Registrar gasto / US41 - Modificar gasto / US44 - elegir su tipo de gasto.
 import { useState } from 'react'
 import { api } from '../../api/client.js'
+import Icon from '../Icon.jsx'
 import { Alerta, Campo, Modal } from '../ui.jsx'
 import { hoyEnCordoba } from '../../utils/estadoViaje.js'
 import { validarFormGasto } from '../../utils/gastos.js'
