@@ -69,10 +69,14 @@ const ESTADOS_PASAJERO_CLIENTE = {
   cancelado_comisionista: { texto: 'Cancelada por el comisionista', clase: 'gris' },
 }
 
+function solicitudAfectadaPorViajeCancelado({ estado, estado_viaje }) {
+  return estado_viaje === 'cancelado' && !['rechazada', 'cancelada'].includes(estado)
+}
+
 export function BadgeSolicitud({ estado, retirada = false, entregada = false, estadoPasajero = null, estadoViaje = null }) {
   // Rechazada o cancelada se muestran así aunque después se cancele el viaje; si no, un viaje
   // cancelado se muestra solo como "Viaje cancelado".
-  if (estadoViaje === 'cancelado' && !['rechazada', 'cancelada'].includes(estado)) return <span className="badge punto rojo">Viaje cancelado</span>
+  if (solicitudAfectadaPorViajeCancelado({ estado, estado_viaje: estadoViaje })) return <span className="badge punto rojo">Viaje cancelado</span>
   // Una encomienda aceptada que el comisionista ya retiro se muestra como "Retirada".
   const e = estado === 'aceptada' && ESTADOS_PASAJERO_CLIENTE[estadoPasajero] ? ESTADOS_PASAJERO_CLIENTE[estadoPasajero] : entregada && estado === 'aceptada' ? { texto: 'Entregada', clase: 'verde' } : retirada && estado === 'aceptada' ? { texto: 'Retirada', clase: 'verde' } : ESTADOS_SOLICITUD[estado] ?? { texto: estado, clase: 'gris' }
   return <span className={`badge punto ${e.clase}`}>{e.texto}</span>
@@ -130,7 +134,10 @@ export default function MisTraslados() {
 
   const hayFiltros = Object.values(filtrosAplicados).some(Boolean)
   const hayFiltrosSol = Object.values(filtrosSol).some(Boolean)
-  const solicitudesVisibles = solicitudes.filter((s) => (!filtrosSol.estado || s.estado === filtrosSol.estado) && (!filtrosSol.tipo || s.tipo === filtrosSol.tipo))
+  const solicitudesVisibles = solicitudes.filter((s) => {
+    const estadoFiltro = solicitudAfectadaPorViajeCancelado(s) ? 'cancelada' : s.estado
+    return (!filtrosSol.estado || estadoFiltro === filtrosSol.estado) && (!filtrosSol.tipo || s.tipo === filtrosSol.tipo)
+  })
   // Cada viaje se muestra como todas sus combinaciones de subida y bajada; si se eligió origen o
   // destino, solo las que empiezan o terminan ahí.
   const opciones = viajes.flatMap(combinacionesDeViaje).filter((o) =>

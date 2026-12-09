@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client.js'
+import SelectorDesplegable from '../components/SelectorDesplegable.jsx'
 import { Alerta, Modal, formatoFecha } from '../components/ui.jsx'
 import '../styles/admin.css'
 
@@ -62,22 +63,32 @@ export default function UsuariosAdmin() {
 
       {error && <Alerta tipo="error" titulo="No se pudo cargar la lista">{error}</Alerta>}
 
-      <div className="card admin-filtros">
+      <div className="card admin-filtros admin-usuarios-filtros">
         <label className="campo">
           <span>Buscar por nombre, apellido, correo o DNI</span>
           <input value={filtros.busqueda} onChange={(e) => cambiarFiltro('busqueda', e.target.value)} maxLength={120} placeholder="Escribe para buscar…" />
         </label>
         <label className="campo">
           <span>Tipo de usuario</span>
-          <select value={filtros.rol} onChange={(e) => cambiarFiltro('rol', e.target.value)}>
-            <option value="">Todos</option><option value="cliente">Clientes</option><option value="comisionista">Comisionistas</option>
-          </select>
+          <div className="input-wrap">
+            <SelectorDesplegable
+              opciones={[{ value: '', label: 'Todos' }, { value: 'cliente', label: 'Clientes' }, { value: 'comisionista', label: 'Comisionistas' }]}
+              value={filtros.rol}
+              onChange={(valor) => cambiarFiltro('rol', valor)}
+              label="Tipo de usuario"
+            />
+          </div>
         </label>
         <label className="campo">
           <span>Estado de cuenta</span>
-          <select value={filtros.estado} onChange={(e) => cambiarFiltro('estado', e.target.value)}>
-            <option value="todos">Todos</option><option value="activo">Activos</option><option value="inactivo">Inactivos</option>
-          </select>
+          <div className="input-wrap">
+            <SelectorDesplegable
+              opciones={[{ value: 'todos', label: 'Todos' }, { value: 'activo', label: 'Activos' }, { value: 'inactivo', label: 'Inactivos' }]}
+              value={filtros.estado}
+              onChange={(valor) => cambiarFiltro('estado', valor)}
+              label="Estado de cuenta"
+            />
+          </div>
         </label>
       </div>
 
