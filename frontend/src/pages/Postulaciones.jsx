@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api/client.js'
 import Icon from '../components/Icon.jsx'
+import SelectorDesplegable from '../components/SelectorDesplegable.jsx'
 import { Alerta, Campo, formatoFecha, Modal, Toast } from '../components/ui.jsx'
 import MapaRuta from '../components/MapaRuta.jsx'
 import { BadgeSolicitud } from './MisTraslados.jsx'
@@ -206,13 +207,17 @@ export default function Postulaciones() {
         </button>
       </div>
 
-      <div className="card filtros filtros-1">
+      <div className="card filtros filtros-1 postulaciones-filtro">
         <Campo label="Mostrar">
-          <select value={estado} onChange={(e) => setEstado(e.target.value)}>{[
-            ...ESTADOS,
-            ...(tipoFijo === 'encomienda' ? [{ valor: 'entregada', texto: 'Entregadas' }] : []),
-          ].map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}</select>
-          <Icon nombre="down" />
+          <SelectorDesplegable
+            opciones={[
+              ...ESTADOS.map((opcion) => ({ value: opcion.valor, label: opcion.texto })),
+              ...(tipoFijo === 'encomienda' ? [{ value: 'entregada', label: 'Entregadas' }] : []),
+            ]}
+            value={estado}
+            onChange={setEstado}
+            label={`Mostrar solicitudes de ${tipoFijo === 'encomienda' ? 'encomiendas' : 'pasajeros'}`}
+          />
         </Campo>
       </div>
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import ReportesGenerados from './ReportesRentabilidad.jsx'
 import { api } from '../api/client.js'
+import SelectorFecha from '../components/SelectorFecha.jsx'
 import { Alerta, Campo } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 import GraficoIngresosGastos from '../components/GraficoIngresosGastos.jsx'
@@ -70,8 +71,22 @@ export default function ReporteRentabilidad() {
         <div><h2>Reporte de rentabilidad</h2><p>Consultá el balance de tus ingresos y gastos para un período.</p></div>
       </div>
       <form className="card filtros-gastos rentabilidad-filtros" onSubmit={generar}>
-        <Campo label="Fecha de inicio" icono="calendar"><input type="date" value={desde} onChange={(e) => { setDesde(e.target.value); setReporte(null); setError(null) }} required /></Campo>
-        <Campo label="Fecha de fin" icono="calendar"><input type="date" value={hasta} onChange={(e) => { setHasta(e.target.value); setReporte(null); setError(null) }} required /></Campo>
+        <Campo label="Fecha de inicio" icono="calendar">
+          <SelectorFecha
+            label="fecha de inicio"
+            value={desde}
+            onChange={(valor) => { setDesde(valor); setReporte(null); setError(null) }}
+            required
+          />
+        </Campo>
+        <Campo label="Fecha de fin" icono="calendar">
+          <SelectorFecha
+            label="fecha de fin"
+            value={hasta}
+            onChange={(valor) => { setHasta(valor); setReporte(null); setError(null) }}
+            required
+          />
+        </Campo>
         <button className="btn btn-primario" type="submit" disabled={cargando}><Icon nombre="search" />{cargando ? 'Generando…' : 'Generar reporte'}</button>
       </form>
 

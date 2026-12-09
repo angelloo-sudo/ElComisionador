@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../api/client.js'
 import { Alerta, Campo } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
+import SelectorFecha from '../components/SelectorFecha.jsx'
 import { formatoFechaISO, formatoMoneda } from '../utils/gastos.js'
 import { validarRangoReportesRentabilidad } from '../utils/filtrosReportesRentabilidad.js'
 
@@ -37,8 +38,8 @@ export default function ReportesRentabilidad({ recarga = 0 }) {
     return () => { vigente = false }
   }, [offset, filtrosAplicados, recarga])
 
-  function actualizarFiltro(evento) {
-    setFiltrosBorrador((actuales) => ({ ...actuales, [evento.target.name]: evento.target.value }))
+  function actualizarFechaFiltro(campo, valor) {
+    setFiltrosBorrador((actuales) => ({ ...actuales, [campo]: valor }))
     setErrorFiltro('')
   }
 
@@ -72,8 +73,22 @@ export default function ReportesRentabilidad({ recarga = 0 }) {
       </div>
 
       <form className="card filtros-gastos reportes-filtros" onSubmit={aplicarFiltros} noValidate>
-        <Campo label="Fecha de inicio" icono="calendar"><input type="date" name="fechaInicio" value={filtrosBorrador.fechaInicio} onChange={actualizarFiltro} aria-invalid={Boolean(errorFiltro)} /></Campo>
-        <Campo label="Fecha de fin" icono="calendar"><input type="date" name="fechaFin" value={filtrosBorrador.fechaFin} onChange={actualizarFiltro} aria-invalid={Boolean(errorFiltro)} /></Campo>
+        <Campo label="Fecha de inicio" icono="calendar">
+          <SelectorFecha
+            label="fecha de inicio"
+            value={filtrosBorrador.fechaInicio}
+            onChange={(valor) => actualizarFechaFiltro('fechaInicio', valor)}
+            ariaInvalid={Boolean(errorFiltro)}
+          />
+        </Campo>
+        <Campo label="Fecha de fin" icono="calendar">
+          <SelectorFecha
+            label="fecha de fin"
+            value={filtrosBorrador.fechaFin}
+            onChange={(valor) => actualizarFechaFiltro('fechaFin', valor)}
+            ariaInvalid={Boolean(errorFiltro)}
+          />
+        </Campo>
         <div className="acciones">
           <button className="btn btn-primario" type="submit" disabled={cargando}>Filtrar</button>
           <button className="btn" type="button" onClick={limpiarFiltros} disabled={cargando && !hayFiltroAplicado}>Limpiar filtros</button>

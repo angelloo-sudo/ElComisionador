@@ -1,10 +1,10 @@
 // US40 - Registrar gasto / US41 - Modificar gasto / US44 - elegir su tipo de gasto.
 import { useState } from 'react'
 import { api } from '../../api/client.js'
-import Icon from '../Icon.jsx'
 import { Alerta, Campo, Modal } from '../ui.jsx'
 import { hoyEnCordoba } from '../../utils/estadoViaje.js'
 import { validarFormGasto } from '../../utils/gastos.js'
+import SelectorDesplegable from '../SelectorDesplegable.jsx'
 
 // gasto: null para registrar uno nuevo, o el gasto a modificar.
 // tipos: tipos de gasto del comisionista (el tipo es el concepto del gasto).
@@ -70,11 +70,15 @@ export default function GastoFormModal({ gasto, tipos, onClose, onGuardado }) {
           error={errores.tipo_gasto_id}
           ayuda={tipos.length === 0 ? 'Todavía no tenés tipos de gasto: registralos en la pestaña "Tipos de gasto".' : undefined}
         >
-          <select name="tipo_gasto_id" value={form.tipo_gasto_id} autoFocus onChange={(e) => cambiar('tipo_gasto_id', e.target.value)}>
-            <option value="">Elegí un tipo de gasto</option>
-            {tipos.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
-          </select>
-          <Icon nombre="down" />
+          <SelectorDesplegable
+            opciones={tipos.map((tipo) => ({ value: String(tipo.id), label: tipo.nombre }))}
+            value={form.tipo_gasto_id}
+            onChange={(valor) => cambiar('tipo_gasto_id', valor)}
+            error={errores.tipo_gasto_id}
+            autoFocus
+            label="Tipo de gasto (concepto)"
+            placeholder="Elegí un tipo de gasto"
+          />
         </Campo>
         <div className="grilla-2">
           <Campo label="Monto (ARS)" requerido error={errores.monto}>

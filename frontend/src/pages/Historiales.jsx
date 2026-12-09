@@ -4,6 +4,8 @@ import { api } from '../api/client.js'
 import { Alerta, Modal, formatoFecha } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 import LocalidadSelect from '../components/LocalidadSelect.jsx'
+import SelectorDesplegable from '../components/SelectorDesplegable.jsx'
+import SelectorFecha from '../components/SelectorFecha.jsx'
 import useLocalidades from '../hooks/useLocalidades.js'
 
 const FILTROS_VACIOS = { desde: '', hasta: '', origen: '', destino: '', estado: '', contenido: '' }
@@ -34,20 +36,30 @@ function qs(filtros) {
 
 function FiltrosViajes({ filtros, setFiltros, aplicar, limpiar }) {
   const { localidades, cargando: cargandoLocalidades } = useLocalidades()
-  const set = (clave) => (evento) => setFiltros((actual) => ({ ...actual, [clave]: evento.target.value }))
-  const setLocalidad = (clave) => (valor) => setFiltros((actual) => ({ ...actual, [clave]: valor }))
+  const setValor = (clave) => (valor) => setFiltros((actual) => ({ ...actual, [clave]: valor }))
+  const setLocalidad = setValor
 
   return <form className="card filtros historial-filtros" onSubmit={(evento) => { evento.preventDefault(); aplicar() }}>
-    <label className="campo"><span>Desde</span><div className="input-wrap"><input type="date" value={filtros.desde} onChange={set('desde')} /></div></label>
-    <label className="campo"><span>Hasta</span><div className="input-wrap"><input type="date" value={filtros.hasta} onChange={set('hasta')} /></div></label>
+    <div className="campo"><label>Desde</label><div className="input-wrap"><SelectorFecha label="Desde" value={filtros.desde} onChange={(valor) => setFiltros((actual) => ({ ...actual, desde: valor }))} /></div></div>
+    <div className="campo"><label>Hasta</label><div className="input-wrap"><SelectorFecha label="Hasta" value={filtros.hasta} onChange={(valor) => setFiltros((actual) => ({ ...actual, hasta: valor }))} /></div></div>
     <LocalidadSelect requerido={false} label="Origen" placeholder="Todos" value={filtros.origen} onChange={setLocalidad('origen')} localidades={localidades} deshabilitado={cargandoLocalidades} />
     <LocalidadSelect requerido={false} label="Destino" placeholder="Todos" value={filtros.destino} onChange={setLocalidad('destino')} localidades={localidades} deshabilitado={cargandoLocalidades} />
-    <label className="campo"><span>Estado del viaje</span><div className="input-wrap"><select value={filtros.estado} onChange={set('estado')}>
-      <option value="">Todos</option><option value="finalizado">Finalizado</option><option value="cancelado">Cancelado</option>
-    </select><Icon nombre="down" /></div></label>
-    <label className="campo"><span>Contenido asociado</span><div className="input-wrap"><select value={filtros.contenido} onChange={set('contenido')}>
-      <option value="">Todos los viajes</option><option value="encomiendas">Con encomiendas</option><option value="pasajeros">Con pasajeros</option><option value="ambos">Con ambos</option>
-    </select><Icon nombre="down" /></div></label>
+    <label className="campo"><span>Estado del viaje</span><div className="input-wrap">
+      <SelectorDesplegable
+        opciones={[{ value: '', label: 'Todos' }, { value: 'finalizado', label: 'Finalizado' }, { value: 'cancelado', label: 'Cancelado' }]}
+        value={filtros.estado}
+        onChange={setValor('estado')}
+        label="Estado del viaje"
+      />
+    </div></label>
+    <label className="campo"><span>Contenido asociado</span><div className="input-wrap">
+      <SelectorDesplegable
+        opciones={[{ value: '', label: 'Todos los viajes' }, { value: 'encomiendas', label: 'Con encomiendas' }, { value: 'pasajeros', label: 'Con pasajeros' }, { value: 'ambos', label: 'Con ambos' }]}
+        value={filtros.contenido}
+        onChange={setValor('contenido')}
+        label="Contenido asociado"
+      />
+    </div></label>
     <div className="acciones">
       <button className="btn btn-primario" type="submit"><Icon nombre="search" tamano={16} /> Aplicar</button>
       <button className="btn" type="button" onClick={limpiar}>Limpiar</button>

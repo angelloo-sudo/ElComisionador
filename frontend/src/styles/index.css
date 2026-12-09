@@ -511,6 +511,13 @@ textarea.area:focus { border-color: var(--foco); }
 .busqueda-clientes-limpiar:hover { background: var(--activo); color: var(--texto); }
 .filtros { padding: 18px 20px; margin-bottom: 20px; display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 14px; align-items: end; }
 .filtros .acciones { display: flex; gap: 8px; }
+.viajes-cliente-filtros .campo:has(.selector-fecha-boton[aria-expanded='true']) { z-index: 3; }
+.viajes-filtros .campo:has(.selector-fecha-boton[aria-expanded='true']), .viajes-filtros .campo:has(.menu-select-boton[aria-expanded='true']) { z-index: 3; }
+.viajes-filtros .menu-select-opciones { left: -14px; right: -14px; }
+.solicitudes-cliente-filtros .campo:has(.menu-select-boton[aria-expanded='true']) { z-index: 3; }
+.solicitudes-cliente-filtros .menu-select-opciones { left: -14px; right: -14px; }
+.postulaciones-filtro .campo:has(.menu-select-boton[aria-expanded='true']) { z-index: 3; }
+.postulaciones-filtro .menu-select-opciones { left: -14px; right: -14px; }
 .tabla-wrap { overflow-x: auto; }
 .historial-lista { display: grid; gap: 12px; }
 .historial-modal-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 14px; }
@@ -518,6 +525,10 @@ textarea.area:focus { border-color: var(--foco); }
 .modal.modal-extra { max-width: 760px; }
 .historial-filtros { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .historial-filtros .acciones { grid-column: 1 / -1; }
+.historial-filtros .campo:has(.selector-fecha-boton[aria-expanded='true']) { z-index: 3; }
+.historial-filtros .campo:has(.menu-select-boton[aria-expanded='true']) { z-index: 3; }
+.historial-filtros .selector-fecha-calendario { left: -14px; }
+.historial-filtros .menu-select-opciones { left: -14px; right: -14px; }
 .historial-nota-filtro { grid-column: 1 / -1; color: var(--texto-3); }
 .historial-item { padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 .historial-item p { color: var(--texto-2); margin: 5px 0; }
@@ -1195,9 +1206,54 @@ textarea.area:focus { border-color: var(--foco); }
 .modal.modal-ancho { max-width: 540px; }
 .form-modal { display: grid; gap: 18px; margin-top: 18px; }
 .form-modal .modal-acciones { margin-top: 4px; }
+.form-modal .campo:has(.menu-select-boton[aria-expanded='true']) { z-index: 3; }
+.filtros-gastos .campo:has(.menu-select-boton[aria-expanded='true']) { z-index: 3; }
+.filtros-gastos .campo:has(.selector-fecha-boton[aria-expanded='true']) { z-index: 3; }
+.input-wrap:has(.menu-select):hover { border-color: var(--borde-fuerte); }
+.input-wrap:has(.selector-fecha):hover { border-color: var(--borde-fuerte); }
+.menu-select { position: relative; flex: 1; min-width: 0; height: 100%; }
+.menu-select-boton { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; height: 100%; padding: 0 12px 0 0; border: 0; background: transparent; color: var(--texto); font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }
+.menu-select-boton span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-select-boton.vacio { color: var(--texto-3); font-weight: 400; }
+.menu-select-boton .icono { flex: 0 0 auto; color: var(--texto-3); transition: transform .18s ease, color .18s ease; }
+.menu-select-boton[aria-expanded='true'] .icono { color: var(--primario); transform: rotate(180deg); }
+.menu-select-boton:focus-visible { outline: 2px solid var(--foco); outline-offset: -2px; border-radius: 6px; }
+.menu-select.tiene-error .menu-select-boton { color: var(--rojo-texto); }
+.menu-select-opciones { position: absolute; top: calc(100% + 8px); left: -40px; right: -14px; z-index: 10; display: grid; gap: 3px; max-height: 220px; overflow-y: auto; padding: 6px; border: 1px solid var(--borde); border-radius: 12px; background: var(--card); box-shadow: var(--sombra); scrollbar-width: thin; animation: desplegar-lista .14s ease-out; }
+.menu-select-opciones [role='option'] { padding: 10px 12px; border-radius: 8px; color: var(--texto); font-size: 14px; cursor: pointer; }
+.menu-select-opciones [role='option']:hover, .menu-select-opciones [role='option'].activa { background: var(--hover); }
+.menu-select-opciones [role='option'].seleccionada { color: var(--primario); font-weight: 600; }
+.menu-select-vacio { padding: 10px 12px; color: var(--texto-2); font-size: 13px; }
+.selector-fecha { position: relative; flex: 1; min-width: 0; height: 100%; }
+.selector-fecha-boton { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; height: 100%; padding: 0 12px 0 0; border: 0; background: transparent; color: var(--texto); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.selector-fecha-boton.vacio { color: var(--texto-3); }
+.selector-fecha-boton:focus-visible { outline: 2px solid var(--foco); outline-offset: -2px; border-radius: 6px; }
+.selector-fecha-boton .icono { flex: 0 0 auto; color: var(--texto-3); transition: transform .18s ease, color .18s ease; }
+.selector-fecha-boton[aria-expanded='true'] .icono { color: var(--primario); transform: rotate(180deg); }
+.selector-fecha-calendario { position: absolute; top: calc(100% + 8px); left: -40px; z-index: 20; width: min(320px, calc(100vw - 32px)); padding: 14px; border: 1px solid var(--borde); border-radius: 14px; background: var(--card); color: var(--texto); box-shadow: var(--sombra); animation: desplegar-lista .14s ease-out; }
+.selector-fecha-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.selector-fecha-cabecera strong { font-size: 14px; font-weight: 600; text-transform: capitalize; }
+.selector-fecha-cabecera button, .selector-fecha-pie button { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; color: var(--texto-2); font: inherit; cursor: pointer; }
+.selector-fecha-cabecera button { width: 32px; height: 32px; }
+.selector-fecha-cabecera button:first-child .icono { transform: rotate(180deg); }
+.selector-fecha-cabecera button:hover, .selector-fecha-pie button:hover { background: var(--hover); color: var(--texto); }
+.selector-fecha-grilla { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.selector-fecha-dia-semana { display: grid; place-items: center; height: 28px; color: var(--texto-3); font-size: 11px; font-weight: 600; text-transform: uppercase; }
+.selector-fecha-dia { display: grid; place-items: center; aspect-ratio: 1; min-width: 0; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--texto); font: inherit; font-size: 13px; cursor: pointer; }
+.selector-fecha-dia:hover { background: var(--hover); }
+.selector-fecha-dia.otro-mes { color: var(--texto-3); }
+.selector-fecha-dia.hoy { border-color: var(--borde-fuerte); }
+.selector-fecha-dia.seleccionada { border-color: var(--primario); background: var(--primario); color: var(--primario-texto); font-weight: 600; }
+.selector-fecha-dia:focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; }
+.selector-fecha-pie { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--divisor); }
+.selector-fecha-pie button { min-height: 32px; padding: 0 10px; color: var(--primario); font-size: 13px; font-weight: 500; }
 .filtros-gastos { padding: 18px 20px; margin-bottom: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; align-items: end; }
 .filtros-gastos .acciones { display: flex; gap: 8px; }
+.filtros-ingresos { grid-template-columns: repeat(5, minmax(0, 1fr)) auto; }
+.filtros-ingresos .menu-select-opciones { left: 0; right: 0; }
 .filtros-gastos.filtros-tipos { grid-template-columns: minmax(170px, 220px) minmax(200px, 320px) auto; }
+@media (max-width: 1100px) { .filtros-ingresos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .filtros-ingresos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .filtros-gastos.filtros-tipos { grid-template-columns: 1fr; } }
 .gastos-resumen { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
 .gastos-resumen > div { background: var(--card); border: 1px solid var(--borde); border-radius: 14px; padding: 14px 20px; min-width: 190px; }

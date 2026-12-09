@@ -8,6 +8,8 @@ import { Alerta, Campo } from '../ui.jsx'
 import ConfirmarBajaModal from './ConfirmarBajaModal.jsx'
 import GastoDetalleModal from './GastoDetalleModal.jsx'
 import GastoFormModal from './GastoFormModal.jsx'
+import SelectorDesplegable from '../SelectorDesplegable.jsx'
+import SelectorFecha from '../SelectorFecha.jsx'
 import { formatoFechaISO, formatoMoneda } from '../../utils/gastos.js'
 
 const FILTROS_VACIOS = { desde: '', hasta: '', tipo: '' }
@@ -40,8 +42,6 @@ export default function GastosTab({ tipos, avisar }) {
   }, [])
 
   useEffect(() => { cargar(filtrosAplicados) }, [cargar, filtrosAplicados])
-
-  const handleFiltroChange = (e) => setFiltros({ ...filtros, [e.target.name]: e.target.value })
 
   function handleBuscar(e) {
     e.preventDefault()
@@ -106,17 +106,26 @@ export default function GastosTab({ tipos, avisar }) {
 
       <form className="card filtros-gastos" onSubmit={handleBuscar}>
         <Campo label="Desde" icono="calendar">
-          <input type="date" name="desde" value={filtros.desde} onChange={handleFiltroChange} />
+          <SelectorFecha
+            label="Desde"
+            value={filtros.desde}
+            onChange={(valor) => setFiltros((f) => ({ ...f, desde: valor }))}
+          />
         </Campo>
         <Campo label="Hasta" icono="calendar">
-          <input type="date" name="hasta" value={filtros.hasta} onChange={handleFiltroChange} />
+          <SelectorFecha
+            label="Hasta"
+            value={filtros.hasta}
+            onChange={(valor) => setFiltros((f) => ({ ...f, hasta: valor }))}
+          />
         </Campo>
         <Campo label="Tipo de gasto" icono="tag">
-          <select name="tipo" value={filtros.tipo} onChange={handleFiltroChange}>
-            <option value="">Todos</option>
-            {tipos.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
-          </select>
-          <Icon nombre="down" />
+          <SelectorDesplegable
+            opciones={[{ value: '', label: 'Todos' }, ...tipos.map((tipo) => ({ value: String(tipo.id), label: tipo.nombre }))]}
+            value={filtros.tipo}
+            onChange={(valor) => setFiltros((f) => ({ ...f, tipo: valor }))}
+            label="Tipo de gasto"
+          />
         </Campo>
         <div className="acciones">
           <button type="submit" className="btn btn-primario"><Icon nombre="search" tamano={16} /> Buscar</button>

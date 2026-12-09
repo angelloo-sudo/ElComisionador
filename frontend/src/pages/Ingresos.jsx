@@ -4,6 +4,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client.js'
 import Icon from '../components/Icon.jsx'
+import SelectorDesplegable from '../components/SelectorDesplegable.jsx'
+import SelectorFecha from '../components/SelectorFecha.jsx'
 import { Alerta, Campo, Toast } from '../components/ui.jsx'
 import IngresoDetalleModal from '../components/ingresos/IngresoDetalleModal.jsx'
 import IngresoFormModal from '../components/ingresos/IngresoFormModal.jsx'
@@ -39,7 +41,6 @@ export default function Ingresos() {
   }, [])
   useEffect(() => { cargar(aplicados) }, [cargar, aplicados])
 
-  const cambiar = (e) => setFiltros({ ...filtros, [e.target.name]: e.target.value })
   function buscar(e) {
     e.preventDefault()
     if (filtros.desde && filtros.hasta && filtros.desde > filtros.hasta) { setErrorFiltros('La fecha "desde" no puede ser posterior a "hasta".'); return }
@@ -72,23 +73,44 @@ export default function Ingresos() {
         </button>
       </div>
 
-      <form className="card filtros-gastos" onSubmit={buscar}>
-        <Campo label="Desde" icono="calendar"><input type="date" name="desde" value={filtros.desde} onChange={cambiar} /></Campo>
-        <Campo label="Hasta" icono="calendar"><input type="date" name="hasta" value={filtros.hasta} onChange={cambiar} /></Campo>
+      <form className="card filtros-gastos filtros-ingresos" onSubmit={buscar}>
+        <Campo label="Desde" icono="calendar">
+          <SelectorFecha
+            label="Desde"
+            value={filtros.desde}
+            onChange={(valor) => setFiltros((f) => ({ ...f, desde: valor }))}
+          />
+        </Campo>
+        <Campo label="Hasta" icono="calendar">
+          <SelectorFecha
+            label="Hasta"
+            value={filtros.hasta}
+            onChange={(valor) => setFiltros((f) => ({ ...f, hasta: valor }))}
+          />
+        </Campo>
         <Campo label="Forma de pago">
-          <select name="forma_pago" value={filtros.forma_pago} onChange={cambiar}>
-            <option value="">Todas</option><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option>
-          </select><Icon nombre="down" />
+          <SelectorDesplegable
+            opciones={[{ value: '', label: 'Todas' }, { value: 'efectivo', label: 'Efectivo' }, { value: 'transferencia', label: 'Transferencia' }]}
+            value={filtros.forma_pago}
+            onChange={(valor) => setFiltros((f) => ({ ...f, forma_pago: valor }))}
+            label="Forma de pago"
+          />
         </Campo>
         <Campo label="Concepto de viaje">
-          <select name="tipo" value={filtros.tipo} onChange={cambiar}>
-            <option value="">Todos</option><option value="pasajero">Pasajeros</option><option value="encomienda">Encomiendas</option>
-          </select><Icon nombre="down" />
+          <SelectorDesplegable
+            opciones={[{ value: '', label: 'Todos' }, { value: 'pasajero', label: 'Pasajeros' }, { value: 'encomienda', label: 'Encomiendas' }]}
+            value={filtros.tipo}
+            onChange={(valor) => setFiltros((f) => ({ ...f, tipo: valor }))}
+            label="Concepto de viaje"
+          />
         </Campo>
         <Campo label="Estado">
-          <select name="estado" value={filtros.estado} onChange={cambiar}>
-            <option value="activo">Vigentes</option><option value="anulado">Anulados</option><option value="todos">Todos</option>
-          </select><Icon nombre="down" />
+          <SelectorDesplegable
+            opciones={[{ value: 'activo', label: 'Vigentes' }, { value: 'anulado', label: 'Anulados' }, { value: 'todos', label: 'Todos' }]}
+            value={filtros.estado}
+            onChange={(valor) => setFiltros((f) => ({ ...f, estado: valor }))}
+            label="Estado"
+          />
         </Campo>
         <div className="acciones">
           <button type="submit" className="btn btn-primario"><Icon nombre="search" tamano={16} /> Buscar</button>

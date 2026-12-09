@@ -2,6 +2,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { api } from '../api/client.js'
+import SelectorDesplegable from '../components/SelectorDesplegable.jsx'
+import SelectorFecha from '../components/SelectorFecha.jsx'
 import ViajeDetalleModal from '../components/viajes/ViajeDetalleModal.jsx'
 import CancelarViajeModal from '../components/viajes/CancelarViajeModal.jsx'
 import EstadoViajeModal from '../components/viajes/EstadoViajeModal.jsx'
@@ -103,10 +105,6 @@ export default function Viajes() {
       : { titulo: 'Viaje finalizado', texto: `El viaje ${codigoViaje(viaje.id)} pasó a estado Finalizado.` })
   }
 
-  function handleFiltroChange(e) {
-    setFiltros({ ...filtros, [e.target.name]: e.target.value })
-  }
-
   function handleBuscar(e) {
     e.preventDefault()
     setFiltrosAplicados(filtros)
@@ -134,20 +132,26 @@ export default function Viajes() {
         </button>
       </div>
 
-      <form className="card filtros" onSubmit={handleBuscar}>
+      <form className="card filtros viajes-filtros" onSubmit={handleBuscar}>
         <Campo label="Fecha" icono="calendar">
-          <input type="date" name="fecha" value={filtros.fecha} onChange={handleFiltroChange} />
+          <SelectorFecha
+            label="Fecha"
+            value={filtros.fecha}
+            onChange={(fecha) => setFiltros((f) => ({ ...f, fecha }))}
+          />
         </Campo>
         <LocalidadSelect requerido={false} label="Origen" placeholder="Todas" value={filtros.origen} onChange={(origen) => setFiltros((f) => ({ ...f, origen }))} localidades={localidades} deshabilitado={cargandoLocalidades} />
         <LocalidadSelect requerido={false} label="Destino" placeholder="Todas" value={filtros.destino} onChange={(destino) => setFiltros((f) => ({ ...f, destino }))} localidades={localidades} deshabilitado={cargandoLocalidades} />
         <Campo label="Estado">
-          <select name="estado" value={filtros.estado} onChange={handleFiltroChange}>
-            <option value="">Todos</option>
-            {Object.entries(ESTADOS_VIAJE).map(([valor, e]) => (
-              <option key={valor} value={valor}>{e.texto}</option>
-            ))}
-          </select>
-          <Icon nombre="down" />
+          <SelectorDesplegable
+            opciones={[
+              { value: '', label: 'Todos' },
+              ...Object.entries(ESTADOS_VIAJE).map(([valor, e]) => ({ value: valor, label: e.texto })),
+            ]}
+            value={filtros.estado}
+            onChange={(estado) => setFiltros((f) => ({ ...f, estado }))}
+            label="Estado del viaje"
+          />
         </Campo>
         <div className="acciones">
           <button type="submit" className="btn btn-primario"><Icon nombre="search" tamano={16} /> Buscar</button>

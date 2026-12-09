@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api/client.js'
 import Icon from '../components/Icon.jsx'
+import SelectorDesplegable from '../components/SelectorDesplegable.jsx'
+import SelectorFecha from '../components/SelectorFecha.jsx'
 import { Alerta, Campo, formatoFecha, Modal, Toast, Mascota } from '../components/ui.jsx'
 import { formatoDuracion, formatoPesos } from '../utils/tarifa.js'
 import LocalidadSelect from '../components/LocalidadSelect.jsx'
@@ -129,8 +131,6 @@ export default function MisTraslados() {
   const hayFiltros = Object.values(filtrosAplicados).some(Boolean)
   const hayFiltrosSol = Object.values(filtrosSol).some(Boolean)
   const solicitudesVisibles = solicitudes.filter((s) => (!filtrosSol.estado || s.estado === filtrosSol.estado) && (!filtrosSol.tipo || s.tipo === filtrosSol.tipo))
-  const cambiarFiltro = (e) => setFiltros({ ...filtros, [e.target.name]: e.target.value })
-
   // Cada viaje se muestra como todas sus combinaciones de subida y bajada; si se eligió origen o
   // destino, solo las que empiezan o terminan ahí.
   const opciones = viajes.flatMap(combinacionesDeViaje).filter((o) =>
@@ -178,10 +178,16 @@ export default function MisTraslados() {
 
       {pestana === 'viajes' ? (
         <>
-      <form className="card filtros filtros-3" onSubmit={(e) => { e.preventDefault(); setFiltrosAplicados(filtros) }}>
+      <form className="card filtros filtros-3 viajes-cliente-filtros" onSubmit={(e) => { e.preventDefault(); setFiltrosAplicados(filtros) }}>
         <LocalidadSelect requerido={false} label="Origen" placeholder="Todas" value={filtros.origen} onChange={(origen) => setFiltros((f) => ({ ...f, origen }))} localidades={localidades} deshabilitado={cargandoLocalidades} />
         <LocalidadSelect requerido={false} label="Destino" placeholder="Todas" value={filtros.destino} onChange={(destino) => setFiltros((f) => ({ ...f, destino }))} localidades={localidades} deshabilitado={cargandoLocalidades} />
-        <Campo label="Fecha" icono="calendar"><input type="date" name="fecha" value={filtros.fecha} onChange={cambiarFiltro} /></Campo>
+        <Campo label="Fecha" icono="calendar">
+          <SelectorFecha
+            label="Fecha"
+            value={filtros.fecha}
+            onChange={(fecha) => setFiltros((f) => ({ ...f, fecha }))}
+          />
+        </Campo>
         <div className="acciones">
           <button type="submit" className="btn btn-primario"><Icon nombre="search" tamano={16} /> Buscar</button>
           {hayFiltros && <button type="button" className="btn" onClick={() => { setFiltros(FILTROS_VACIOS); setFiltrosAplicados(FILTROS_VACIOS) }}>Limpiar</button>}
@@ -249,24 +255,32 @@ export default function MisTraslados() {
         </>
       ) : (
         <>
-      <div className="card filtros filtros-2">
+      <div className="card filtros filtros-2 solicitudes-cliente-filtros">
         <Campo label="Estado">
-          <select value={filtrosSol.estado} onChange={(e) => setFiltrosSol({ ...filtrosSol, estado: e.target.value })}>
-            <option value="">Todos</option>
-            <option value="pendiente">Pendientes</option>
-            <option value="aceptada">Aceptadas</option>
-            <option value="rechazada">Rechazadas</option>
-            <option value="cancelada">Canceladas</option>
-          </select>
-          <Icon nombre="down" />
+          <SelectorDesplegable
+            opciones={[
+              { value: '', label: 'Todos' },
+              { value: 'pendiente', label: 'Pendientes' },
+              { value: 'aceptada', label: 'Aceptadas' },
+              { value: 'rechazada', label: 'Rechazadas' },
+              { value: 'cancelada', label: 'Canceladas' },
+            ]}
+            value={filtrosSol.estado}
+            onChange={(estado) => setFiltrosSol((f) => ({ ...f, estado }))}
+            label="Estado de solicitud"
+          />
         </Campo>
         <Campo label="Tipo">
-          <select value={filtrosSol.tipo} onChange={(e) => setFiltrosSol({ ...filtrosSol, tipo: e.target.value })}>
-            <option value="">Pasajeros y encomiendas</option>
-            <option value="pasajero">Pasajeros</option>
-            <option value="encomienda">Encomiendas</option>
-          </select>
-          <Icon nombre="down" />
+          <SelectorDesplegable
+            opciones={[
+              { value: '', label: 'Pasajeros y encomiendas' },
+              { value: 'pasajero', label: 'Pasajeros' },
+              { value: 'encomienda', label: 'Encomiendas' },
+            ]}
+            value={filtrosSol.tipo}
+            onChange={(tipo) => setFiltrosSol((f) => ({ ...f, tipo }))}
+            label="Tipo de solicitud"
+          />
         </Campo>
         {hayFiltrosSol && <div className="acciones"><button type="button" className="btn" onClick={() => setFiltrosSol(FILTROS_SOLICITUDES_VACIOS)}>Limpiar</button></div>}
       </div>
