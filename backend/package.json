@@ -14,6 +14,7 @@
     "localidades": "node scripts/generar-localidades.js",
     "seed": "node scripts/seed.js",
     "seed:test": "node scripts/seed-test-data.js",
+    "seed:demostracion-seis-meses": "node scripts/seed-demostracion-seis-meses.js",
     "test:tarifa": "node --test test/tarifa.integration.test.js",
     "test:tramo": "node --test test/tramo.service.test.js",
     "test:paradas": "node --test test/paradas.service.test.js",

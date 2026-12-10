@@ -3,14 +3,9 @@ import { api } from '../api/client.js'
 import { Mascota } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 import canguroPortada from '../assets/canguro-portada.gif'
+import { completarOpiniones, opinionesDemo, opinionesIniciales } from '../utils/opinionesDemo.js'
 
 const logoTransparente = '/logo-comitrack-transparente.png'
-
-const opinionesIniciales = [
-  { nombre: 'Lucía M.', rol: 'Cliente', texto: 'Pude coordinar el envío de un paquete con más claridad y seguir cada paso desde el mismo lugar.', ejemplo: true },
-  { nombre: 'Marcos R.', rol: 'Comisionista', texto: 'Me resulta práctico organizar los viajes y tener los pedidos de encomiendas ordenados.', ejemplo: true },
-  { nombre: 'Sofía G.', rol: 'Cliente', texto: 'Encontré una forma sencilla de ponerme en contacto y saber cuándo llegaba mi encomienda.', ejemplo: true },
-]
 
 const beneficios = [
   { icono: 'package', titulo: 'Encomiendas en camino', texto: 'Clientes y comisionistas coordinan cada envío y siguen su recorrido en un mismo lugar.' },
@@ -21,15 +16,20 @@ const beneficios = [
 export default function Landing({ onIngresar }) {
   // Las opiniones se guardan en la base y solo las publica un usuario con sesión iniciada.
   // Mientras no haya ninguna (o si la API no responde), se muestran las de ejemplo.
-  const [opiniones, setOpiniones] = useState(opinionesIniciales)
+  const [opiniones, setOpiniones] = useState([...opinionesIniciales, ...opinionesDemo])
+  const [inicioOpiniones, setInicioOpiniones] = useState(0)
 
   useEffect(() => {
     let vigente = true
     api.get('/opiniones')
-      .then(({ opiniones: publicadas }) => { if (vigente && publicadas?.length) setOpiniones(publicadas) })
+      .then(({ opiniones: publicadas }) => {
+        if (vigente && publicadas?.length) setOpiniones(completarOpiniones(publicadas))
+      })
       .catch(() => { /* se quedan las de ejemplo */ })
     return () => { vigente = false }
   }, [])
+
+  const opinionesVisibles = opiniones.slice(inicioOpiniones, inicioOpiniones + 4)
 
   return (
     <div className="landing">
@@ -94,11 +94,37 @@ export default function Landing({ onIngresar }) {
         <section className="landing-opiniones" aria-labelledby="opiniones-titulo">
           <div className="landing-opiniones-cabecera"><div><span className="landing-eyebrow">VOCES DE LA COMUNIDAD</span><h2 id="opiniones-titulo">¿Cómo te va con <em>ComiTrack?</em></h2><p>Clientes y comisionistas pueden compartir su experiencia y ayudar a mejorar la aplicación.</p></div><span className="landing-opiniones-total">{opiniones.length} opiniones</span></div>
           <div className="landing-opiniones-grid">
-            <div className="landing-opiniones-lista">
-              {opiniones.map((opinion, indice) => <article className="landing-opinion-card" key={opinion.id ?? `${opinion.nombre}-${indice}`}>
-                <div className="landing-opinion-meta"><span className="landing-opinion-avatar">{opinion.nombre.charAt(0).toUpperCase()}</span><div><strong>{opinion.nombre}</strong><small>{opinion.rol}</small></div>{opinion.ejemplo && <span className="landing-opinion-ejemplo">Ejemplo</span>}</div>
+            <div className="landing-opiniones-lista" id="lista-opiniones" aria-live="polite" key={inicioOpiniones}>
+              {opinionesVisibles.map((opinion, indice) => <article className="landing-opinion-card" key={opinion.id ?? `${opinion.nombre}-${inicioOpiniones + indice}`}>
+                <div className="landing-opinion-meta"><span className="landing-opinion-avatar">{opinion.nombre.charAt(0).toUpperCase()}</span><div><strong>{opinion.nombre}</strong><small>{opinion.rol}</small></div></div>
                 <p>{opinion.texto}</p>
               </article>)}
+            </div>
+          </div>
+          <div className="landing-opiniones-paginacion">
+            <div className="landing-opiniones-acciones">
+              {inicioOpiniones > 0 && (
+                <button
+                  type="button"
+                  className="landing-opiniones-flecha izquierda"
+                  aria-label="Opiniones anteriores"
+                  aria-controls="lista-opiniones"
+                  onClick={() => setInicioOpiniones((actual) => Math.max(0, actual - 4))}
+                >
+                  <Icon nombre="arrow" tamano={18} />
+                </button>
+              )}
+              {inicioOpiniones + 4 < opiniones.length && (
+                <button
+                  type="button"
+                  className="landing-opiniones-flecha"
+                  aria-label="Más opiniones"
+                  aria-controls="lista-opiniones"
+                  onClick={() => setInicioOpiniones((actual) => actual + 4)}
+                >
+                  <Icon nombre="arrow" tamano={18} />
+                </button>
+              )}
             </div>
           </div>
         </section>

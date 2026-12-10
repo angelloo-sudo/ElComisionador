@@ -44,7 +44,7 @@
 .admin-filtros { margin: 0; padding: 18px; display: grid; grid-template-columns: minmax(220px, 2fr) repeat(2, minmax(160px, 1fr)); gap: 14px; }
 .admin-filtros .campo { min-width: 0; }
 .admin-filtros .campo > span { display: block; margin-bottom: 6px; color: var(--texto-2); font-size: 13px; }
-.admin-filtros input, .admin-filtros select { width: 100%; min-height: 42px; padding: 0 11px; border: 1px solid var(--borde); border-radius: 9px; background: var(--input); color: var(--texto); font: inherit; }
+.admin-filtros input, .admin-filtros select { width: 100%; min-height: 42px; padding: 0 34px 0 11px; border: 1px solid var(--borde); border-radius: 9px; background-color: var(--input); color: var(--texto); font: inherit; }
 .admin-usuarios-filtros .campo:has(.menu-select-boton[aria-expanded='true']) { z-index: 3; }
 .admin-usuarios-filtros .menu-select-opciones { left: -14px; right: -14px; }
 .admin-tabla-card { min-width: 0; overflow: hidden; }

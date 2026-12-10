@@ -1,6 +1,5 @@
-// Epica 6: US34 (cobro de encomienda), US36 (historial), US37 (detalle), US38 (modificar) y US39 (anular).
-// Los cobros se registran solos al llegar el pasajero a destino y al entregarse la encomienda (US35).
-// El cobro de una encomienda tambien se puede registrar a mano antes de entregarla (US34).
+// Epica 6: US35 (registro automatico), US36 (historial), US37 (detalle), US38 (modificar) y US39 (anular).
+// Los cobros se registran solos al llegar el pasajero a destino y al entregarse la encomienda.
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client.js'
 import Icon from '../components/Icon.jsx'
@@ -10,7 +9,6 @@ import { Alerta, Campo, Toast } from '../components/ui.jsx'
 import IngresoDetalleModal from '../components/ingresos/IngresoDetalleModal.jsx'
 import IngresoFormModal from '../components/ingresos/IngresoFormModal.jsx'
 import AnularIngresoModal from '../components/ingresos/AnularIngresoModal.jsx'
-import CobroEncomiendaModal from '../components/ingresos/CobroEncomiendaModal.jsx'
 import { formatoFechaISO, formatoMoneda } from '../utils/gastos.js'
 
 const FILTROS_VACIOS = { desde: '', hasta: '', forma_pago: '', tipo: '', estado: 'activo' }
@@ -27,7 +25,6 @@ export default function Ingresos() {
   const [detalleId, setDetalleId] = useState(null)
   const [aModificar, setAModificar] = useState(null)
   const [aAnular, setAAnular] = useState(null)
-  const [cobrando, setCobrando] = useState(false)
   const [toast, setToast] = useState(null)
   const cerrarToast = useCallback(() => setToast(null), [])
 
@@ -56,21 +53,13 @@ export default function Ingresos() {
     setAAnular(null); setDetalleId(null); cargar(aplicados)
     setToast({ titulo: 'Ingreso anulado', texto: 'Ya no suma en los totales de ingresos.' })
   }
-  function cobrado(ingreso) {
-    setCobrando(false); cargar(aplicados)
-    setToast({ titulo: 'Cobro registrado correctamente', texto: `Se sumaron ${formatoMoneda(ingreso.monto)} a tus ingresos y la encomienda quedó pagada.` })
-  }
-
   return (
     <section>
       <div className="barra-pagina">
         <div>
           <h2>Mis ingresos</h2>
-          <p>Los cobros se registran solos cuando el pasajero llega a destino y cuando entregás una encomienda. Si te pagan una encomienda antes, registralo a mano.</p>
+          <p>Los cobros se registran automáticamente cuando el pasajero llega a destino y cuando entregás una encomienda.</p>
         </div>
-        <button type="button" className="btn btn-primario" onClick={() => setCobrando(true)}>
-          <Icon nombre="plus" tamano={16} /> Registrar cobro de encomienda
-        </button>
       </div>
 
       <form className="card filtros-gastos filtros-ingresos" onSubmit={buscar}>
@@ -165,7 +154,6 @@ export default function Ingresos() {
       )}
       {aModificar && <IngresoFormModal ingreso={aModificar} onClose={() => setAModificar(null)} onGuardado={guardado} />}
       {aAnular && <AnularIngresoModal ingreso={aAnular} onClose={() => setAAnular(null)} onAnulado={anulado} />}
-      {cobrando && <CobroEncomiendaModal onClose={() => setCobrando(false)} onRegistrado={cobrado} />}
       {toast && <Toast titulo={toast.titulo} texto={toast.texto} onClose={cerrarToast} />}
     </section>
   )

@@ -45,6 +45,30 @@ body {
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3, .marca { font-family: var(--fuente-titulos); }
 input, select, textarea { font-family: inherit; }
+select {
+  min-height: 42px;
+  padding: 0 34px 0 11px;
+  appearance: none;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background-color: var(--input);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--texto-3) 50%),
+    linear-gradient(135deg, var(--texto-3) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%;
+  background-repeat: no-repeat;
+  background-size: 5px 5px, 5px 5px;
+  color: var(--texto);
+  cursor: pointer;
+  font: inherit;
+  transition: border-color .2s, box-shadow .2s, background-color .2s;
+}
+select:hover:not(:disabled) { border-color: var(--borde-fuerte); }
+select:active:not(:disabled) { background-color: var(--hover); }
+select:focus-visible { border-color: var(--foco); outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--foco) 18%, transparent); }
+select:disabled { cursor: not-allowed; opacity: .6; }
+select option { background: var(--card); color: var(--texto); }
+select option:checked { background: var(--activo); }
 button { font: inherit; color: inherit; cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 .icono { flex-shrink: 0; }
@@ -197,16 +221,22 @@ a { color: inherit; text-decoration: none; }
 .landing-opiniones-cabecera p { max-width: 520px; margin-top: 14px; color: var(--land-muted); font-size: 13px; line-height: 1.7; }
 .landing-opiniones-total { flex: 0 0 auto; padding: 9px 13px; border: 1px solid var(--land-line); border-radius: 99px; color: var(--land-muted); font-size: 11px; }
 .landing-opiniones-grid { display: grid; grid-template-columns: 1fr; gap: 18px; align-items: start; }
-.landing-opiniones-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.landing-opiniones-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; animation: landing-opiniones-entrada .24s ease both; }
+@keyframes landing-opiniones-entrada { from { opacity: .35; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 .landing-opinion-card { min-height: 175px; padding: 18px; border: 1px solid var(--land-line); border-radius: 15px; background: rgba(255,255,255,.72); }
 .landing-opinion-meta { display: flex; align-items: center; gap: 10px; }
 .landing-opinion-avatar { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; background: #8c1c34; color: #fff7f2; font-size: 13px; font-weight: 800; }
 .landing-opinion-meta strong, .landing-opinion-meta small { display: block; }
 .landing-opinion-meta strong { font-size: 12px; }
 .landing-opinion-meta small { margin-top: 2px; color: var(--land-muted); font-size: 10px; }
-.landing-opinion-ejemplo { margin-left: auto; padding: 4px 7px; border-radius: 99px; background: #f2e7dc; color: #785b49; font-size: 9px; font-weight: 700; }
 .landing-opinion-card > p { margin-top: 14px; color: #5e4b40; font-size: 12px; line-height: 1.65; }
 .landing-opinion-estrellas { display: block; margin-top: 10px; color: #a25728; font-size: 12px; letter-spacing: .08em; }
+.landing-opiniones-paginacion { display: flex; justify-content: center; margin-top: 20px; }
+.landing-opiniones-acciones { display: flex; justify-content: center; gap: 14px; }
+.landing-opiniones-flecha { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--land-line); border-radius: 50%; background: rgba(255,255,255,.72); color: #8c1c34; cursor: pointer; transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease; }
+.landing-opiniones-flecha.izquierda .icono { transform: rotate(180deg); }
+.landing-opiniones-flecha:hover { border-color: #c8a58d; background: #fff; color: #5e4b40; transform: translateY(-2px); }
+.landing-opiniones-flecha:focus-visible { outline: 2px solid #8c1c34; outline-offset: 3px; }
 .landing-cierre { max-width: 1208px; min-height: 220px; margin: 0 auto 70px; padding: 48px 55px; display: flex; align-items: center; justify-content: space-between; gap: 30px; position: relative; overflow: hidden; border-radius: 20px; background: #8c1c34; color: #fff7f2; }
 .landing-cierre .landing-eyebrow { color: #e8c6b0; margin-bottom: 17px; }
 .landing-cierre h2 { font-size: 48px; }
@@ -278,6 +308,10 @@ a { color: inherit; text-decoration: none; }
   .landing-desarrolladores { order: 4; flex: 1 0 100%; }
   .landing-footer > span { order: 5; width: 100%; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .landing-opiniones-lista { animation: none; }
+  .landing-opiniones-acciones button { transition: none; }
+}
 
 .principal { min-width: 0; display: flex; flex-direction: column; }
 .topbar {
@@ -335,7 +369,7 @@ a { color: inherit; text-decoration: none; }
   color: var(--texto); font: inherit; font-size: 14px;
 }
 .input-wrap input::placeholder { color: var(--texto-3); }
-.input-wrap select { appearance: none; cursor: pointer; }
+.input-wrap select { appearance: none; background-image: none; cursor: pointer; }
 .input-wrap select option { background: var(--hover); color: var(--texto); }
 .input-wrap.solo-lectura { color: var(--texto-3); }
 .input-wrap.solo-lectura input { color: var(--texto-2); }
@@ -366,7 +400,7 @@ textarea.area:focus { border-color: var(--foco); }
 .stepper button:hover { background: var(--hover); }
 
 .hora-selects { display: flex; align-items: center; gap: 6px; flex: 1; height: 100%; }
-.hora-selects select { flex: 0 0 auto; width: auto; padding: 0 2px; }
+.hora-selects select { flex: 0 0 auto; width: auto; min-height: 32px; height: 32px; padding: 0 18px 0 8px; border-radius: 8px; background-position: calc(100% - 10px) 50%, calc(100% - 6px) 50%; }
 .hora-selects > span { color: var(--texto-2); }
 
 /* Selector segmentado (rol / repeticion) */
@@ -698,7 +732,7 @@ textarea.area:focus { border-color: var(--foco); }
 .solicitud-encomienda-form label { display: grid; gap: 0.4rem; color: var(--texto); font-weight: 600; }
 .solicitud-encomienda-form input,
 .solicitud-encomienda-form textarea,
-.solicitud-encomienda-form select { width: 100%; min-width: 0; padding: 0.65rem; border: 1px solid var(--borde); border-radius: 8px; font: inherit; background: var(--input); color: var(--texto); }
+.solicitud-encomienda-form select { width: 100%; min-width: 0; padding: 0.65rem 2.2rem 0.65rem 0.65rem; border: 1px solid var(--borde); border-radius: 8px; font: inherit; background-color: var(--input); color: var(--texto); }
 .solicitud-encomienda-form input:focus,
 .solicitud-encomienda-form textarea:focus,
 .solicitud-encomienda-form select:focus { outline: 2px solid var(--foco); outline-offset: 1px; }
@@ -1351,7 +1385,7 @@ textarea.area:focus { border-color: var(--foco); }
 .graficos-modalidades { margin-bottom: 18px; }
 .graficos-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; align-items: end; padding-bottom: 16px; }
 .graficos-filtros label { display: grid; gap: 7px; color: var(--texto-2); font-size: 13px; }
-.graficos-filtros input, .graficos-filtros select { min-width: 0; height: 42px; padding: 0 11px; border: 1px solid var(--borde); border-radius: 10px; background: var(--input); color: var(--texto); font: inherit; }
+.graficos-filtros input, .graficos-filtros select { min-width: 0; height: 42px; padding: 0 34px 0 11px; border: 1px solid var(--borde); border-radius: 10px; background-color: var(--input); color: var(--texto); font: inherit; }
 .graficos-card, .graficos-tabla-card { min-width: 0; padding: 20px; }
 .graficos-card-titulo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .graficos-card-titulo h3, .graficos-tabla-card h3, .graficos-generales h3 { font-size: 16px; font-weight: 600; }
@@ -1408,7 +1442,7 @@ textarea.area:focus { border-color: var(--foco); }
 .input-wrap select option { background: var(--card); color: var(--texto); font-weight: 500; }
 .input-wrap select option:checked { background: var(--activo); }
 .hora-selects select { padding: 4px 6px; border-radius: 7px; cursor: pointer; transition: background-color .2s; }
-.hora-selects select:hover, .hora-selects select:focus { background: var(--hover); }
+.hora-selects select:hover, .hora-selects select:focus { background-color: var(--hover); }
 
 .localidad-opciones {
   top: calc(100% + 6px); padding: 6px; border-radius: 12px; background: var(--card);
